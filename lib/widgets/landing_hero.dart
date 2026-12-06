@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import 'glowing_orb.dart';
 
 class LandingHero extends StatelessWidget {
   final String? username;
@@ -53,12 +52,7 @@ class LandingHero extends StatelessWidget {
                 fontWeight: FontWeight.w400,
               ),
             ),
-            const SizedBox(height: 32),
-
-            // Animated Glowing Orb
-            const GlowingOrb(size: 150),
-
-            const SizedBox(height: 28),
+            const SizedBox(height: 18),
 
             // Hero Tagline matching chat.aiaxom.co.in
             Container(

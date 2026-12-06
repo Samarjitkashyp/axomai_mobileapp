@@ -21,6 +21,7 @@ class InputBar extends StatelessWidget {
   final bool hasAttachment;
   final bool transcribing;
   final VoidCallback? onMic;
+  final bool isAuthenticated;
 
   const InputBar({
     super.key,
@@ -30,6 +31,7 @@ class InputBar extends StatelessWidget {
     this.hasAttachment = false,
     this.transcribing = false,
     this.onMic,
+    this.isAuthenticated = false,
     required this.controller,
     required this.isLoading,
     required this.webSearch,
@@ -272,199 +274,250 @@ class InputBar extends StatelessWidget {
     Color textMuted,
     Color borderColor,
   ) {
-    return Theme(
-      data: Theme.of(context).copyWith(
-        cardColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-        popupMenuTheme: PopupMenuThemeData(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          elevation: 12,
-          shadowColor: Colors.black.withValues(alpha: isDark ? 0.6 : 0.25),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-              width: 1,
-            ),
-          ),
-        ),
-      ),
-      child: PopupMenuButton<String>(
-        tooltip: 'Actions & Tools',
-        offset: const Offset(0, -170),
-        position: PopupMenuPosition.over,
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        elevation: 12,
-        shadowColor: Colors.black.withValues(alpha: isDark ? 0.6 : 0.25),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+    return InkWell(
+      onTap: () => _showBentoActionsSheet(context),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          gradient: AppTheme.bentoLightSurface1,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: const Color(0xFFA7F3D0),
             width: 1,
           ),
         ),
-        onSelected: (val) {
-          if (val == 'upload') {
-            onPickAttachment();
-          } else if (val == 'web') {
-            onToggleWebSearch();
-          } else if (val == 'tools') {
-            onOpenTools();
-          }
-        },
-        itemBuilder: (ctx) => [
-          // 1. Upload (Replaced "Photos & Docs")
-          PopupMenuItem<String>(
-            value: 'upload',
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.file_upload_outlined,
-                    color: Color(0xFF8B5CF6),
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Upload',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: textPrimary,
-                  ),
-                ),
-              ],
-            ),
+        child: const Center(
+          child: Icon(
+            Icons.add_rounded,
+            color: Color(0xFF059669),
+            size: 20,
           ),
-          const PopupMenuDivider(height: 1),
+        ),
+      ),
+    );
+  }
 
-          // 2. Web Search Toggle
-          PopupMenuItem<String>(
-            value: 'web',
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
+  void _showBentoActionsSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          MediaQuery.of(ctx).padding.bottom + 18,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border(
+            top: BorderSide(color: AppTheme.borderColor),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFCBD5E1),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                'Quick Actions',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF06B6D4).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.language_rounded,
-                    color: Color(0xFF06B6D4),
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    'Web Search',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: textPrimary,
-                    ),
+                  child: _buildBentoSheetCard(
+                    icon: Icons.file_upload_outlined,
+                    title: 'Upload',
+                    subtitle: isAuthenticated ? 'Image or PDF' : 'Login required',
+                    useFirstGradient: true,
+                    accentColor: const Color(0xFF10B981),
+                    isDisabled: !isAuthenticated,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onPickAttachment();
+                    },
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: webSearch
-                        ? AppTheme.accentCyan.withValues(alpha: 0.2)
-                        : (isDark
-                              ? const Color(0xFF334155)
-                              : const Color(0xFFF1F5F9)),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: webSearch ? AppTheme.accentCyan : borderColor,
-                      width: 0.6,
-                    ),
-                  ),
-                  child: Text(
-                    webSearch ? 'ON' : 'OFF',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: webSearch ? AppTheme.accentCyan : textMuted,
-                    ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildBentoSheetCard(
+                    icon: Icons.language_rounded,
+                    title: 'Web Search',
+                    subtitle: !isAuthenticated
+                        ? 'Login required'
+                        : (webSearch ? 'Active' : 'Off'),
+                    badge: isAuthenticated && webSearch ? 'ON' : null,
+                    useFirstGradient: false,
+                    accentColor: const Color(0xFF06B6D4),
+                    isDisabled: !isAuthenticated,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onToggleWebSearch();
+                    },
                   ),
                 ),
               ],
             ),
-          ),
-          const PopupMenuDivider(height: 1),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildBentoSheetCard(
+                    icon: Icons.grid_view_rounded,
+                    title: 'AI Tools Hub',
+                    subtitle: 'PDF, Voice & Media',
+                    useFirstGradient: false,
+                    accentColor: const Color(0xFF6366F1),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onOpenTools();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-          // 3. AI Tools Hub
-          PopupMenuItem<String>(
-            value: 'tools',
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.grid_view_rounded,
-                    color: Color(0xFF10B981),
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'AI Tools Hub',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: textPrimary,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 12,
-                  color: textMuted,
-                ),
-              ],
-            ),
-          ),
-        ],
-        child: Container(
-          width: 32,
-          height: 32,
+  Widget _buildBentoSheetCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    String? badge,
+    required bool useFirstGradient,
+    required Color accentColor,
+    bool isDisabled = false,
+    required VoidCallback onTap,
+  }) {
+    const disabledSurface = Color(0xFFF1F5F9);
+    const disabledBorder = Color(0xFFCBD5E1);
+    const disabledForeground = Color(0xFF94A3B8);
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-            shape: BoxShape.circle,
+            color: isDisabled ? disabledSurface : null,
+            gradient: isDisabled
+                ? null
+                : (useFirstGradient
+                    ? AppTheme.bentoLightSurface1
+                    : AppTheme.bentoLightSurface2),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-              width: 1,
+              color: isDisabled
+                  ? disabledBorder
+                  : (useFirstGradient
+                      ? const Color(0xFFA7F3D0)
+                      : const Color(0xFFC7D2FE)),
             ),
           ),
-          child: Center(
-            child: Icon(
-              Icons.add_rounded,
-              color: isDark ? Colors.white : const Color(0xFF0F172A),
-              size: 20,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: isDisabled ? const Color(0xFFE2E8F0) : null,
+                      gradient: isDisabled
+                          ? null
+                          : LinearGradient(
+                              colors: [
+                                accentColor,
+                                accentColor.withValues(alpha: 0.78),
+                              ],
+                            ),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: isDisabled ? disabledForeground : Colors.white,
+                      size: 19,
+                    ),
+                  ),
+                  if (badge != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: accentColor.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Text(
+                        badge,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: accentColor,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: isDisabled ? disabledForeground : AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color:
+                      isDisabled ? disabledForeground : AppTheme.textSecondary,
+                ),
+              ),
+            ],
           ),
         ),
       ),

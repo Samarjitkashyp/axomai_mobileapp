@@ -18,7 +18,6 @@ import 'auth_gate_screen.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'tools_hub_screen.dart';
-import 'voice_assistant_screen.dart';
 import '../widgets/header_bar.dart';
 import '../widgets/input_bar.dart';
 import '../widgets/landing_hero.dart';
@@ -249,6 +248,18 @@ class _ChatScreenState extends State<ChatScreen> {
     final attachName = _attachName;
     if ((text.isEmpty && attachPath == null) || _isLoading) return;
 
+    if (!_currentUser.isAuthenticated) {
+      final userMsgCount = _sessions
+          .expand((s) => s.messages)
+          .where((m) => m.role == 'user')
+          .length;
+      if (userMsgCount >= 3) {
+        _snack('Please sign in to continue chatting (3 free questions used).');
+        _openLoginModal();
+        return;
+      }
+    }
+
     if (_isAssameseTranslit && overrideText == null && text.isNotEmpty) {
       text = await ApiService.transliterateAssamese(text);
     }
@@ -391,6 +402,10 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _attachIsImage = true;
 
   Future<void> _handlePickAttachment() async {
+    if (!_currentUser.isAuthenticated) {
+      _openLoginModal();
+      return;
+    }
     final choice = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: widget.isDarkMode ? AppTheme.bgSurface : Colors.white,
@@ -618,7 +633,7 @@ class _ChatScreenState extends State<ChatScreen> {
       onEndDrawerChanged: (isOpened) {
         widget.onDrawerChanged?.call(isOpened);
       },
-      backgroundColor: widget.isDarkMode ? AppTheme.bgMain : const Color(0xFFF8FAFC),
+      backgroundColor: widget.isDarkMode ? AppTheme.bgMain : AppTheme.lightBgMain,
       appBar: HeaderBar(
         onOpenLeftDrawer: () async {
           final user = await AuthService.getCurrentUser();
@@ -661,48 +676,55 @@ class _ChatScreenState extends State<ChatScreen> {
         user: _currentUser,
         onOpenLogin: _openLoginModal,
       ),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Chat Feed or Landing Hero
-            Expanded(
-              child: isChatEmpty
-                  ? Center(
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        child: RepaintBoundary(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              LandingHero(
-                                username: _currentUser.isAuthenticated
-                                    ? (_currentUser.name.isNotEmpty
-                                        ? _currentUser.name
-                                        : _currentUser.username)
-                                    : null,
-                              ),
-                              const SizedBox(height: 16),
-                              // Suggestion chips
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 20),
-                                child: Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  alignment: WrapAlignment.center,
-                                  children: [
-                                    _buildSuggestionChip('অসমৰ ইতিহাস কওক', 'অসমৰ প্ৰাচীন আৰু মধ্যযুগীয় ইতিহাসৰ বিষয়ে চমুকৈ বুজাই দিয়া।'),
-                                    _buildSuggestionChip('Generate Study Notes', 'Create comprehensive exam study notes on Photosynthesis and plant biology.'),
-                                    _buildSuggestionChip('Web Search: Assam News', 'Find the latest news and technology updates in Assam today.'),
-                                    _buildSuggestionChip('Explain Quantum Computing', 'Explain quantum computing in simple terms with analogies.'),
-                                  ],
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: widget.isDarkMode
+                ? const [
+                    Color(0xFF09131D), // Deep Emerald-tinted Navy
+                    AppTheme.bgMain,
+                    Color(0xFF141126), // Deep Indigo-tinted Night
+                  ]
+                : const [
+                    Color(0xFFF0FDF9), // Soft Mint-White (Gradient 1)
+                    Color(0xFFF8FAFC), // Crisp Light Slate Center
+                    Color(0xFFEEF2FF), // Soft Indigo-Lavender (Gradient 2)
+                  ],
+            stops: const [0.0, 0.5, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // Chat Feed or Bento Landing Hero
+              Expanded(
+                child: isChatEmpty
+                    ? Center(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: RepaintBoundary(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                LandingHero(
+                                  username: _currentUser.isAuthenticated
+                                      ? (_currentUser.name.isNotEmpty
+                                          ? _currentUser.name
+                                          : _currentUser.username)
+                                      : null,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 12),
+                                // Bento Grid of Dual-Gradient Quick Actions
+                                _buildBentoSuggestionGrid(),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    )
+                      )
                   : ListView.builder(
                       controller: _scrollController,
                       physics: const BouncingScrollPhysics(),
@@ -800,19 +822,11 @@ class _ChatScreenState extends State<ChatScreen> {
             _buildAttachmentPreview(),
             _buildListeningStrip(),
 
-            // Floating Live Voice Assistant Bot (ChatGPT Voice / Gemini Live Mode)
-            Padding(
-              padding: const EdgeInsets.only(right: 16, bottom: 6),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: _buildFloatingVoiceBotButton(),
-              ),
-            ),
-
             // Bottom Floating Input Bar
             InputBar(
               controller: _inputController,
               isLoading: _isLoading,
+              isAuthenticated: _currentUser.isAuthenticated,
               webSearch: _webSearch,
               isAssameseTranslit: _isAssameseTranslit,
               bottomPadding: 8,
@@ -826,6 +840,10 @@ class _ChatScreenState extends State<ChatScreen> {
               transcribing: VoiceService.instance.transcribing.value,
               onMic: _toggleMic,
               onToggleWebSearch: () {
+                if (!_currentUser.isAuthenticated) {
+                  _openLoginModal();
+                  return;
+                }
                 setState(() => _webSearch = !_webSearch);
               },
               onToggleTranslit: () {
@@ -838,39 +856,79 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
-  Widget _buildSuggestionChip(String label, String prompt) {
-    final chipBg = widget.isDarkMode ? AppTheme.bgSurface : const Color(0xFFFFFFFF);
-    final chipBorder = widget.isDarkMode ? AppTheme.glassBorder : const Color(0xFFE2E8F0);
-    final chipText = widget.isDarkMode ? AppTheme.textPrimary : const Color(0xFF0F172A);
-
-    return InkWell(
-      onTap: () => _handleSendMessage(prompt),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: chipBg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: chipBorder),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: widget.isDarkMode ? 0.15 : 0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+  Widget _buildBentoSuggestionGrid() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(
           children: [
-            const Icon(Icons.bolt_rounded, size: 14, color: AppTheme.accentEmerald),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(color: chipText, fontSize: 12, fontWeight: FontWeight.w500),
+            // Row 1: Asymmetric Bento 6 : 5
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 6,
+                    child: _buildBentoCard(
+                      icon: Icons.auto_stories_rounded,
+                      title: 'অসমৰ ইতিহাস কওক',
+                      subtitle: 'Assam culture & history',
+                      prompt:
+                          'অসমৰ প্ৰাচীন আৰু মধ্যযুগীয় ইতিহাসৰ বিষয়ে চমুকৈ বুজাই দিয়া।',
+                      useFirstGradient: true,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 5,
+                    child: _buildBentoCard(
+                      icon: Icons.edit_note_rounded,
+                      title: 'Study Notes',
+                      subtitle: 'Exam-ready summaries',
+                      prompt:
+                          'Create comprehensive exam study notes on Photosynthesis and plant biology.',
+                      useFirstGradient: false,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            // Row 2: Asymmetric Bento 5 : 6
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: _buildBentoCard(
+                      icon: Icons.public_rounded,
+                      title: 'Assam News',
+                      subtitle: 'Live web research',
+                      prompt:
+                          'Find the latest news and technology updates in Assam today.',
+                      useFirstGradient: false,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 6,
+                    child: _buildBentoCard(
+                      icon: Icons.psychology_rounded,
+                      title: 'Quantum Computing',
+                      subtitle: 'Simple analogies & logic',
+                      prompt:
+                          'Explain quantum computing in simple terms with analogies.',
+                      useFirstGradient: true,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -878,68 +936,104 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildFloatingVoiceBotButton() {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => VoiceAssistantScreen(
-              isDarkMode: widget.isDarkMode,
-            ),
+  Widget _buildBentoCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String prompt,
+    required bool useFirstGradient,
+  }) {
+    final isDark = widget.isDarkMode;
+    final surfaceGradient = useFirstGradient
+        ? (isDark ? AppTheme.bentoDarkSurface1 : AppTheme.bentoLightSurface1)
+        : (isDark ? AppTheme.bentoDarkSurface2 : AppTheme.bentoLightSurface2);
+    final accentGradient = useFirstGradient
+        ? AppTheme.bentoAccentGradient1
+        : AppTheme.bentoAccentGradient2;
+    final borderColor = useFirstGradient
+        ? (isDark
+            ? const Color(0xFF10B981).withValues(alpha: 0.25)
+            : const Color(0xFFA7F3D0))
+        : (isDark
+            ? const Color(0xFF6366F1).withValues(alpha: 0.28)
+            : const Color(0xFFC7D2FE));
+    final titleColor = isDark ? AppTheme.textPrimary : const Color(0xFF0F172A);
+    final subtitleColor =
+        isDark ? AppTheme.textSecondary : const Color(0xFF475569);
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () => _handleSendMessage(prompt),
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: surfaceGradient,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: borderColor, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF10B981), Color(0xFF8B5CF6)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  gradient: accentGradient,
+                  borderRadius: BorderRadius.circular(11),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (useFirstGradient
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFF6366F1))
+                          .withValues(alpha: 0.28),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, size: 18, color: Colors.white),
+              ),
+              const SizedBox(height: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: titleColor,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: subtitleColor,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF10B981).withValues(alpha: 0.35),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.smart_toy_rounded,
-                color: Color(0xFF10B981),
-                size: 14,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Text(
-              'Voice AI',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.2,
-              ),
-            ),
-            const SizedBox(width: 4),
-            const Icon(
-              Icons.graphic_eq_rounded,
-              color: Colors.white,
-              size: 15,
-            ),
-          ],
         ),
       ),
     );

@@ -8,6 +8,7 @@ import '../../services/download_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/tool_header_bar.dart';
 
 const int kFreeDailyLimit = 20;
 const int kMaxFileSizeMb = 40;
@@ -364,26 +365,10 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.bgDark,
-      appBar: AppBar(
-        backgroundColor: AppTheme.bgCard,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
-              color: AppTheme.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Compress PDF',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary,
-          ),
-        ),
+      backgroundColor: AppTheme.bgMain,
+      appBar: ToolHeaderBar(
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 14),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: _isPro
@@ -421,13 +406,16 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
             ),
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: AppTheme.borderColor, height: 1),
-        ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.bentoPageGradient,
+        ),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -940,8 +928,9 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                 onTap: _isCompressing || isDailyLimitReached ? null : _pickPdf,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
+                  constraints: const BoxConstraints(minHeight: 280),
                   padding: const EdgeInsets.symmetric(
-                      vertical: 40, horizontal: 20),
+                      vertical: 48, horizontal: 20),
                   decoration: BoxDecoration(
                     color: AppTheme.bgCard,
                     borderRadius: BorderRadius.circular(20),
@@ -951,6 +940,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                     ),
                   ),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
                         width: 60,
@@ -1025,36 +1015,62 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
               ),
             ],
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            _buildTrustItem(
-              icon: Icons.compress_rounded,
-              color: const Color(0xFFEF4444),
-              title: 'Up to 80% Size Reduction',
-              subtitle: 'Shrinks multi-megabyte PDFs into lightweight files',
-              badge: 'Smart Engine',
-              badgeColor: const Color(0xFFEF4444),
-            ),
-            const SizedBox(height: 10),
-            _buildTrustItem(
-              icon: Icons.shield_outlined,
-              color: AppTheme.successGreen,
-              title: 'Free: 20 Compressions / Day',
-              subtitle: 'Zero watermarks with instant clean exports',
-              badge: 'Free Tier',
-              badgeColor: AppTheme.successGreen,
-            ),
-            const SizedBox(height: 10),
-            _buildTrustItem(
-              icon: Icons.lock_outline_rounded,
-              color: AppTheme.accentPurple,
-              title: '100% Private & Secure',
-              subtitle: 'Encrypted transfer with automatic immediate purge',
-              badge: 'Secure',
-              badgeColor: AppTheme.accentPurple,
+            // Note Section
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF6EE7B7), width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: Color(0xFF059669),
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Note',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '• Smart Compression: Shrink large PDF files by up to 80% while keeping text sharp and readable.\n'
+                    '• Why Axom AI is Better: Preserves vector fonts, tables, and image clarity with zero watermarks.\n'
+                    '• Daily Limit: Compress up to 20 PDF files every day for free.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.55,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -1074,7 +1090,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
         decoration: BoxDecoration(
           color: isSelected
               ? const Color(0xFFEF4444).withValues(alpha: 0.12)
-              : const Color(0xFF13172E),
+              : AppTheme.bgSurface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected
@@ -1103,7 +1119,9 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
-                      color: isSelected ? Colors.white : AppTheme.textPrimary,
+                      color: isSelected
+                          ? const Color(0xFFB91C1C)
+                          : AppTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1120,7 +1138,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
               decoration: BoxDecoration(
                 color: isSelected
                     ? const Color(0xFFEF4444).withValues(alpha: 0.2)
-                    : Colors.white.withValues(alpha: 0.05),
+                    : AppTheme.borderColor.withValues(alpha: 0.4),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
@@ -1136,84 +1154,6 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTrustItem({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-    String? badge,
-    Color? badgeColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.bgCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.borderColor),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: color.withValues(alpha: 0.25)),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.textSecondary,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (badge != null) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: (badgeColor ?? color).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: (badgeColor ?? color).withValues(alpha: 0.3),
-                ),
-              ),
-              child: Text(
-                badge,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: badgeColor ?? color,
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

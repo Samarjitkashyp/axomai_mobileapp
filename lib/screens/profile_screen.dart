@@ -240,13 +240,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF0E0F1C),
+        backgroundColor: AppTheme.bgCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppTheme.borderColor),
         ),
         title: const Text('Sign Out',
-            style: TextStyle(color: Colors.white, fontSize: 16)),
+            style: TextStyle(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
         content: const Text('Are you sure you want to sign out of Axom AI?',
             style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
         actions: [
@@ -290,13 +290,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF0E0F1C),
+        backgroundColor: AppTheme.bgCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppTheme.borderColor),
         ),
         title: const Text('Clear Chat History',
-            style: TextStyle(color: Colors.white, fontSize: 16)),
+            style: TextStyle(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
         content: const Text(
           'This will delete all stored conversations on this device. This action cannot be undone.',
           style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
@@ -342,10 +342,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const freeDailyLimit = 20;
     final remaining = (freeDailyLimit - _dailyUsage).clamp(0, freeDailyLimit);
 
-    return Scaffold(
-      backgroundColor: AppTheme.bgMain,
-      appBar: AppBar(
-        backgroundColor: AppTheme.bgMain,
+    return Container(
+      decoration: const BoxDecoration(gradient: AppTheme.bentoPageGradient),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         automaticallyImplyLeading: false,
@@ -408,7 +410,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'Axom AI Mobile v1.0.0 • Neural Edition',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppTheme.textMuted,
+                        color: Color(0xFF475569),
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -416,6 +418,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+      ),
     );
   }
 
@@ -430,12 +433,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF151833), AppTheme.bgCard],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
+        gradient: AppTheme.bentoLightSurface1,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: AppTheme.accentPurple.withValues(alpha: 0.25),
           width: 1.2,
@@ -753,7 +752,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
+        gradient: AppTheme.bentoLightSurface2,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: accent.withValues(alpha: 0.4)),
       ),
@@ -890,20 +889,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Column(
         children: [
-          _buildSettingTile(
-            icon: Icons.dark_mode_rounded,
-            iconColor: AppTheme.accentPurple,
-            title: 'Dark Theme',
-            subtitle: widget.isDarkMode
-                ? 'Obsidian dark theme active'
-                : 'Light theme active',
-            trailing: Switch(
-              value: widget.isDarkMode,
-              activeTrackColor: AppTheme.accentPurple,
-              onChanged: (_) => widget.onToggleTheme(),
-            ),
-          ),
-          const Divider(height: 1, color: AppTheme.borderColor),
           _buildSettingTile(
             icon: Icons.translate_rounded,
             iconColor: AppTheme.accentCyan,
@@ -1069,8 +1054,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13),
             filled: true,
             fillColor: readOnly
-                ? AppTheme.bgCard.withValues(alpha: 0.6)
-                : AppTheme.bgMain,
+                ? const Color(0xFFF1F5F9)
+                : Colors.white,
             prefixIcon: Icon(
               icon,
               color: readOnly ? AppTheme.textMuted : AppTheme.accentPurple,
@@ -1115,7 +1100,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return DropdownButton<T>(
       value: options.containsKey(value) ? value : options.keys.first,
       underline: const SizedBox.shrink(),
-      dropdownColor: AppTheme.bgCard,
+      dropdownColor: Colors.white,
       style: const TextStyle(fontSize: 12.5, color: AppTheme.textPrimary),
       items: [for (final e in options.entries) DropdownMenuItem<T>(value: e.key, child: Text(e.value))],
       onChanged: (v) {

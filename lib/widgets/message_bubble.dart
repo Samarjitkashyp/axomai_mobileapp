@@ -67,7 +67,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
               decoration: BoxDecoration(
-                color: const Color(0xFF23273A),
+                gradient: AppTheme.bentoLightSurface1,
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(18),
                   topRight: Radius.circular(18),
@@ -75,14 +75,14 @@ class _MessageBubbleState extends State<MessageBubble> {
                   bottomRight: Radius.circular(5),
                 ),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.1),
+                  color: const Color(0xFFA7F3D0),
                   width: 1,
                 ),
-                boxShadow: const [
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x33000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
@@ -122,13 +122,13 @@ class _MessageBubbleState extends State<MessageBubble> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.picture_as_pdf_rounded,
-                              size: 18, color: Colors.white70),
+                              size: 18, color: Color(0xFF059669)),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(widget.message.fileName!,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                    color: Colors.white70, fontSize: 12.5)),
+                                    color: Color(0xFF334155), fontSize: 12.5)),
                           ),
                         ],
                       ),
@@ -137,7 +137,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                     Text(
                       widget.message.text,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF0F172A),
                         fontSize: 14.5,
                         height: 1.5,
                         letterSpacing: 0.1,
@@ -151,16 +151,13 @@ class _MessageBubbleState extends State<MessageBubble> {
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
-              color: const Color(0xFF33384F),
+            decoration: const BoxDecoration(
+              gradient: AppTheme.bentoAccentGradient1,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.15),
-              ),
             ),
             child: const Icon(
               Icons.person_rounded,
-              color: Colors.white70,
+              color: Colors.white,
               size: 16,
             ),
           ),

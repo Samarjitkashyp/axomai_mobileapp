@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/glowing_orb.dart';
-import 'loading_splash_screen.dart';
 import 'login_screen.dart';
 import 'main_navigation_screen.dart';
 
@@ -52,10 +50,10 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isChecking) {
-      return Scaffold(
+      return const Scaffold(
         backgroundColor: AppTheme.bgMain,
-        body: const Center(
-          child: GlowingOrb(size: 80),
+        body: Center(
+          child: CircularProgressIndicator(color: AppTheme.accentEmerald),
         ),
       );
     }
@@ -73,7 +71,7 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
       isRoot: true,
       isDarkMode: widget.isDarkMode,
       onToggleTheme: widget.onToggleTheme,
-      onLoginSuccess: () {},
+      onLoginSuccess: _checkInitialAuth,
     );
   }
 }

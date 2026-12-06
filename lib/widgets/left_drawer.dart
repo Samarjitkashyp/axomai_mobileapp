@@ -56,7 +56,12 @@ class _LeftDrawerState extends State<LeftDrawer> {
 
     return Drawer(
       backgroundColor: bgSidebar,
-      child: SafeArea(
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: isDark ? null : AppTheme.bentoPageGradient,
+          color: isDark ? bgSidebar : null,
+        ),
+        child: SafeArea(
         child: Column(
           children: [
             // Brand Header
@@ -72,7 +77,7 @@ class _LeftDrawerState extends State<LeftDrawer> {
                         width: 28,
                         height: 28,
                         decoration: BoxDecoration(
-                          gradient: AppTheme.primaryGradient,
+                          gradient: AppTheme.bentoAccentGradient1,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         alignment: Alignment.center,
@@ -113,18 +118,18 @@ class _LeftDrawerState extends State<LeftDrawer> {
                   widget.onNewChat();
                   widget.onClose();
                 },
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(20),
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    gradient: AppTheme.primaryGradient,
-                    borderRadius: BorderRadius.circular(12),
+                    gradient: AppTheme.bentoAccentGradient1,
+                    borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.accentEmerald.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
+                        color: AppTheme.accentEmerald.withValues(alpha: 0.25),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
@@ -155,8 +160,9 @@ class _LeftDrawerState extends State<LeftDrawer> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
-                  color: bgPill,
-                  borderRadius: BorderRadius.circular(10),
+                  gradient: isDark ? null : AppTheme.bentoLightSurface1,
+                  color: isDark ? bgPill : null,
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: borderColor),
                 ),
                 child: Row(
@@ -222,9 +228,12 @@ class _LeftDrawerState extends State<LeftDrawer> {
                         final isActive = session.id == widget.activeSessionId;
 
                         return Container(
-                          margin: const EdgeInsets.symmetric(vertical: 2),
+                          margin: const EdgeInsets.symmetric(vertical: 3),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
+                            gradient: isActive && !isDark
+                                ? AppTheme.bentoLightSurface2
+                                : null,
+                            borderRadius: BorderRadius.circular(20),
                             border: isActive
                                 ? Border.all(
                                     color: AppTheme.accentEmerald
@@ -232,10 +241,10 @@ class _LeftDrawerState extends State<LeftDrawer> {
                                 : null,
                           ),
                           child: Material(
-                            color: isActive
+                            color: isActive && isDark
                                 ? activePillBg
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(20),
                             clipBehavior: Clip.antiAlias,
                             child: ListTile(
                               dense: true,
@@ -374,13 +383,16 @@ class _LeftDrawerState extends State<LeftDrawer> {
                             widget.onClose();
                             widget.onOpenLogin();
                           },
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(20),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 8),
+                                horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
-                              color: bgPill,
-                              borderRadius: BorderRadius.circular(10),
+                              gradient: isDark
+                                  ? null
+                                  : AppTheme.bentoLightSurface1,
+                              color: isDark ? bgPill : null,
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: borderColor),
                             ),
                             child: Row(
@@ -406,6 +418,7 @@ class _LeftDrawerState extends State<LeftDrawer> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

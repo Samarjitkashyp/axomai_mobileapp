@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 
 import '../services/auth_service.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 
 enum AssistantVoiceState { connecting, speaking, listening, thinking }
 
@@ -697,9 +698,11 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF090D16), // Dark immersive background
-      body: SafeArea(
+    return Container(
+      decoration: const BoxDecoration(gradient: AppTheme.bentoPageGradient),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
         child: Stack(
           children: [
             // Ambient Radial Gradient Aura
@@ -752,10 +755,10 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(24),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: AppTheme.borderColor,
                       ),
                     ),
                     child: Row(
@@ -777,7 +780,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                         Text(
                           'Axom AI • $_userName',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: Color(0xFF0F172A),
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                           ),
@@ -795,10 +798,10 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.blue.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(16),
+                        gradient: AppTheme.bentoLightSurface1,
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: Colors.blue.withValues(alpha: 0.35),
+                          color: AppTheme.borderColor,
                         ),
                       ),
                       child: Row(
@@ -808,7 +811,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                             _selectedVoice == 'male'
                                 ? Icons.male_rounded
                                 : Icons.female_rounded,
-                            color: Colors.lightBlueAccent,
+                            color: const Color(0xFF0F172A),
                             size: 16,
                           ),
                           const SizedBox(width: 4),
@@ -817,7 +820,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                                 ? 'পুৰুষ (Energetic)'
                                 : 'মহিলা',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: Color(0xFF0F172A),
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -838,14 +841,14 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.red.withValues(alpha: 0.2),
+                        color: Colors.red.withValues(alpha: 0.1),
                         border: Border.all(
-                          color: Colors.red.withValues(alpha: 0.4),
+                          color: Colors.red.withValues(alpha: 0.25),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.close_rounded,
-                        color: Colors.white,
+                        color: Colors.red.shade700,
                         size: 20,
                       ),
                     ),
@@ -886,8 +889,8 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                   // Dynamic State Subtitle
                   Text(
                     _statusText,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.75),
+                    style: const TextStyle(
+                      color: Color(0xFF475569),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.3,
@@ -909,17 +912,17 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                             vertical: 12,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(18),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.08),
+                              color: AppTheme.borderColor,
                             ),
                           ),
                           child: Text(
                             _currentDialogue,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: Color(0xFFF1F5F9),
+                              color: Color(0xFF0F172A),
                               fontSize: 14,
                               height: 1.5,
                               fontWeight: FontWeight.w500,
@@ -956,11 +959,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
                       height: 68,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF10B981), Color(0xFF8B5CF6)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
+                        gradient: AppTheme.bentoAccentGradient1,
                         boxShadow: [
                           BoxShadow(
                             color: const Color(
@@ -1000,6 +999,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -1020,21 +1020,25 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: active
-                  ? Colors.redAccent.withValues(alpha: 0.25)
-                  : Colors.white.withValues(alpha: 0.1),
+                  ? Colors.redAccent.withValues(alpha: 0.12)
+                  : Colors.white,
               border: Border.all(
                 color: active
-                    ? Colors.redAccent.withValues(alpha: 0.6)
-                    : Colors.white.withValues(alpha: 0.15),
+                    ? Colors.redAccent.withValues(alpha: 0.4)
+                    : AppTheme.borderColor,
               ),
             ),
-            child: Icon(icon, color: Colors.white, size: 22),
+            child: Icon(
+              icon,
+              color: active ? Colors.red.shade700 : const Color(0xFF0F172A),
+              size: 22,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.6),
+            style: const TextStyle(
+              color: Color(0xFF475569),
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),

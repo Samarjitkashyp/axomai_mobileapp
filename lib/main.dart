@@ -19,19 +19,24 @@ void main() async {
     FlutterError.presentError(details);
   };
 
-  // Set immersive status & navigation bar styles
+  // Always start in Bento Light Theme
+  const isDark = false;
+  _applySystemUiStyle(isDark);
+
+  runApp(const AxomAiApp(initialIsDark: isDark));
+}
+
+void _applySystemUiStyle(bool isDark) {
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
+    SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppTheme.bgMain,
-      systemNavigationBarIconBrightness: Brightness.light,
+      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor:
+          isDark ? AppTheme.bgMain : AppTheme.lightBgMain,
+      systemNavigationBarIconBrightness:
+          isDark ? Brightness.light : Brightness.dark,
     ),
   );
-
-  final isDark = await StorageService.loadIsDarkMode();
-
-  runApp(AxomAiApp(initialIsDark: isDark));
 }
 
 class AxomAiApp extends StatefulWidget {
@@ -52,10 +57,12 @@ class _AxomAiAppState extends State<AxomAiApp> {
   }
 
   void _toggleTheme() {
+    // Bento Light Theme is enforced app-wide
     setState(() {
-      _isDarkMode = !_isDarkMode;
+      _isDarkMode = false;
     });
-    StorageService.saveIsDarkMode(_isDarkMode);
+    _applySystemUiStyle(false);
+    StorageService.saveIsDarkMode(false);
   }
 
   @override
@@ -63,7 +70,7 @@ class _AxomAiAppState extends State<AxomAiApp> {
     return MaterialApp(
       title: 'Axom AI',
       debugShowCheckedModeBanner: false,
-      theme: _isDarkMode ? AppTheme.darkTheme : AppTheme.lightTheme,
+      theme: AppTheme.lightTheme,
       home: AuthGateScreen(
         isDarkMode: _isDarkMode,
         onToggleTheme: _toggleTheme,

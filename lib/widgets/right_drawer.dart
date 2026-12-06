@@ -56,7 +56,12 @@ class _RightDrawerState extends State<RightDrawer> {
 
     return Drawer(
       backgroundColor: bgSidebar,
-      child: SafeArea(
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: isDark ? null : AppTheme.bentoPageGradient,
+          color: isDark ? bgSidebar : null,
+        ),
+        child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
           child: Column(
@@ -94,8 +99,9 @@ class _RightDrawerState extends State<RightDrawer> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: bgCard,
-                      borderRadius: BorderRadius.circular(16),
+                      gradient: isDark ? null : AppTheme.bentoLightSurface1,
+                      color: isDark ? bgCard : null,
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: borderColor),
                     ),
                     child: Column(
@@ -141,8 +147,8 @@ class _RightDrawerState extends State<RightDrawer> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                gradient: AppTheme.primaryGradient,
-                                borderRadius: BorderRadius.circular(10),
+                                gradient: AppTheme.bentoAccentGradient1,
+                                borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
                                 activeUser.isAuthenticated
@@ -223,8 +229,9 @@ class _RightDrawerState extends State<RightDrawer> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: bgCard,
-                      borderRadius: BorderRadius.circular(16),
+                      gradient: isDark ? null : AppTheme.bentoLightSurface2,
+                      color: isDark ? bgCard : null,
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: borderColor),
                     ),
                     child: Column(
@@ -289,12 +296,8 @@ class _RightDrawerState extends State<RightDrawer> {
                 decoration: BoxDecoration(
                   gradient: isDark
                       ? AppTheme.glowGradient
-                      : const LinearGradient(
-                          colors: [Color(0xFF065F46), Color(0xFF047857)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                  borderRadius: BorderRadius.circular(16),
+                      : AppTheme.bentoAccentGradient2,
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: AppTheme.accentEmerald.withValues(alpha: 0.3),
                   ),
@@ -354,6 +357,7 @@ class _RightDrawerState extends State<RightDrawer> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

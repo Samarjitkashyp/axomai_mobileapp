@@ -119,10 +119,12 @@ class _PlansScreenState extends State<PlansScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: AppTheme.bgCard,
-          title: const Text('Payment successful'),
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Payment successful', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700)),
           content: Text('${current.label ?? 'Your plan'} is now active'
-              '${current.daysLeft > 0 ? ' for ${current.daysLeft} days' : ''}. Enjoy Axom AI!'),
+              '${current.daysLeft > 0 ? ' for ${current.daysLeft} days' : ''}. Enjoy Axom AI!',
+              style: const TextStyle(color: Color(0xFF475569))),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))],
         ),
       );
@@ -144,46 +146,50 @@ class _PlansScreenState extends State<PlansScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.bgMain,
-      appBar: AppBar(
-        backgroundColor: AppTheme.bgMain,
-        elevation: 0,
-        title: const Text('Choose your plan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppTheme.accentEmerald))
-          : _loadError != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_loadError!, textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        ElevatedButton(onPressed: _load, child: const Text('Try again')),
-                      ],
+    return Container(
+      decoration: const BoxDecoration(gradient: AppTheme.bentoPageGradient),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          foregroundColor: const Color(0xFF0F172A),
+          title: const Text('Choose your plan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator(color: AppTheme.accentEmerald))
+            : _loadError != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF0F172A))),
+                          const SizedBox(height: 12),
+                          ElevatedButton(onPressed: _load, child: const Text('Try again')),
+                        ],
+                      ),
                     ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                    children: [
+                      if (_current.active) _currentBanner(),
+                      _cycleToggle(),
+                      const SizedBox(height: 12),
+                      _freeCard(),
+                      for (final p in _plans) _planCard(p),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Payments are processed securely by Razorpay (UPI, cards, net banking). '
+                        'A plan runs for the period you buy and does not renew by itself.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                      ),
+                    ],
                   ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                  children: [
-                    if (_current.active) _currentBanner(),
-                    _cycleToggle(),
-                    const SizedBox(height: 12),
-                    _freeCard(),
-                    for (final p in _plans) _planCard(p),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Payments are processed securely by Razorpay (UPI, cards, net banking). '
-                      'A plan runs for the period you buy and does not renew by itself.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted),
-                    ),
-                  ],
-                ),
+      ),
     );
   }
 
@@ -192,9 +198,9 @@ class _PlansScreenState extends State<PlansScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.accentEmerald.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.accentEmerald.withValues(alpha: 0.5)),
+        gradient: AppTheme.bentoLightSurface1,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.accentEmerald.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
@@ -204,7 +210,7 @@ class _PlansScreenState extends State<PlansScreen> {
             child: Text(
               '${_current.label ?? 'Plan'} is active'
               '${_current.daysLeft > 0 && _current.daysLeft < 9000 ? ' · ${_current.daysLeft} days left' : ''}',
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
             ),
           ),
         ],
@@ -220,20 +226,24 @@ class _PlansScreenState extends State<PlansScreen> {
               padding: const EdgeInsets.symmetric(vertical: 10),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: _yearly == value ? AppTheme.accentEmerald : Colors.transparent,
-                borderRadius: BorderRadius.circular(10),
+                gradient: _yearly == value ? AppTheme.bentoAccentGradient1 : null,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Text(label,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: _yearly == value ? Colors.black : AppTheme.textSecondary,
+                    color: _yearly == value ? Colors.white : const Color(0xFF475569),
                   )),
             ),
           ),
         );
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: AppTheme.bgPill, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.borderColor),
+      ),
       child: Row(children: [chip('Monthly', false), chip('Yearly · save 20%', true)]),
     );
   }
@@ -243,25 +253,25 @@ class _PlansScreenState extends State<PlansScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
-        borderRadius: BorderRadius.circular(18),
+        gradient: AppTheme.bentoLightSurface2,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.borderColor),
       ),
       child: const Row(
         children: [
-          Icon(Icons.auto_awesome_rounded, color: AppTheme.textSecondary),
+          Icon(Icons.auto_awesome_rounded, color: Color(0xFF475569)),
           SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Free', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text('Free', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Color(0xFF0F172A))),
                 Text('5,000 words / month · basic AI · daily limits',
-                    style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF475569))),
               ],
             ),
           ),
-          Text('₹0', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          Text('₹0', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Color(0xFF0F172A))),
         ],
       ),
     );
@@ -274,14 +284,15 @@ class _PlansScreenState extends State<PlansScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppTheme.bgCard,
-        borderRadius: BorderRadius.circular(18),
+        color: Colors.white,
+        gradient: p.popular ? AppTheme.bentoLightSurface1 : null,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: p.popular ? AppTheme.accentEmerald : AppTheme.borderColor, width: p.popular ? 1.5 : 1),
       ),
       child: Column(
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             onTap: () => setState(() => _expandedId = open ? null : p.id),
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -292,21 +303,21 @@ class _PlansScreenState extends State<PlansScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(children: [
-                          Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                          Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF0F172A))),
                           const SizedBox(width: 8),
                           if (p.badge.isNotEmpty)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: AppTheme.accentEmerald.withValues(alpha: 0.15),
+                                gradient: AppTheme.bentoAccentGradient2,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(p.badge,
-                                  style: const TextStyle(fontSize: 10.5, color: AppTheme.accentEmerald, fontWeight: FontWeight.w700)),
+                                  style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.w700)),
                             ),
                         ]),
                         const SizedBox(height: 4),
-                        Text(p.words, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                        Text(p.words, style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
                       ],
                     ),
                   ),
@@ -314,9 +325,9 @@ class _PlansScreenState extends State<PlansScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text('₹${_yearly ? opt.perMonth : opt.amount}',
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: Color(0xFF0F172A))),
                       Text(_yearly ? '/ month, billed ₹${opt.amount}/yr' : '/ month',
-                          style: const TextStyle(fontSize: 10.5, color: AppTheme.textSecondary)),
+                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569))),
                     ],
                   ),
                 ],
@@ -329,7 +340,7 @@ class _PlansScreenState extends State<PlansScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.desc, style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary)),
+                  Text(p.desc, style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
                   const SizedBox(height: 10),
                   for (final f in p.features)
                     Padding(
@@ -339,7 +350,7 @@ class _PlansScreenState extends State<PlansScreen> {
                         children: [
                           const Icon(Icons.check_circle_rounded, size: 16, color: AppTheme.accentEmerald),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(f, style: const TextStyle(fontSize: 12.5))),
+                          Expanded(child: Text(f, style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)))),
                         ],
                       ),
                     ),
@@ -348,18 +359,24 @@ class _PlansScreenState extends State<PlansScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: SizedBox(
+            child: Container(
               width: double.infinity,
               height: 46,
+              decoration: BoxDecoration(
+                gradient: _paying ? null : AppTheme.bentoAccentGradient1,
+                color: _paying ? const Color(0xFFE2E8F0) : null,
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.accentEmerald,
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: _paying ? null : () => _buy(p),
                 child: busy
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : Text('Pay ₹${opt.amount} · ${p.name} ${_yearly ? 'Yearly' : 'Monthly'}',
                         style: const TextStyle(fontWeight: FontWeight.w800)),
               ),

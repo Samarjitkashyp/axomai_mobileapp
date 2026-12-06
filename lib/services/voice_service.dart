@@ -170,7 +170,10 @@ class VoiceService {
   Future<bool> hasMicPermission() => _recorder.hasPermission();
 
   /// Starts recording. [onAutoStop] is called when the recording ended by itself (silence or the time limit).
-  Future<bool> startRecording({required VoidCallback onAutoStop}) async {
+  Future<bool> startRecording({
+    required VoidCallback onAutoStop,
+    int silenceStopMs = VoiceService.silenceStopMs,
+  }) async {
     await stop(); // do not record the voice reply
     if (!await _recorder.hasPermission()) return false;
     final dir = await getTemporaryDirectory();

@@ -4,7 +4,6 @@ import '../services/auth_service.dart';
 import '../widgets/google_logo.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glowing_orb.dart';
-import 'loading_splash_screen.dart';
 import 'main_navigation_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -17,7 +16,7 @@ class LoginScreen extends StatefulWidget {
     super.key,
     required this.onLoginSuccess,
     this.isRoot = false,
-    this.isDarkMode = true,
+    this.isDarkMode = false,
     this.onToggleTheme,
   });
 
@@ -51,8 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => LoadingSplashScreen(
-            user: user,
+          builder: (_) => MainNavigationScreen(
             isDarkMode: widget.isDarkMode,
             onToggleTheme: widget.onToggleTheme ?? () {},
           ),
@@ -169,98 +167,127 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.bgMain,
-      appBar: AppBar(
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppTheme.bentoPageGradient,
+      ),
+      child: Scaffold(
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        automaticallyImplyLeading: !widget.isRoot,
-        leading: widget.isRoot
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppTheme.textPrimary, size: 20),
-                onPressed: () => Navigator.pop(context),
-              ),
-        actions: [
-          TextButton(
-            onPressed: _onSkip,
-            child: Text(
-              widget.isRoot ? 'Explore as Guest' : 'Skip',
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          automaticallyImplyLeading: !widget.isRoot,
+          leading: widget.isRoot
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                      color: Color(0xFF0F172A), size: 20),
+                  onPressed: () => Navigator.pop(context),
+                ),
+          actions: [
+            TextButton(
+              onPressed: _onSkip,
+              child: Text(
+                widget.isRoot ? 'Explore as Guest' : 'Skip',
+                style: const TextStyle(
+                  color: Color(0xFF475569),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Glowing Center Mini Orb & Brand
-                  const Center(child: GlowingOrb(size: 90)),
-                  const SizedBox(height: 20),
-
-                  Text(
-                    _isLoginMode ? 'Welcome back' : 'Create your account',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.textPrimary,
-                      letterSpacing: -0.5,
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.bentoLightSurface1,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFFE2E8F0),
+                      width: 1.2,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _isLoginMode
-                        ? 'Log in with your website account to continue'
-                        : 'Sign up to unlock personalized chats & history',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Glowing Center Mini Orb & Brand
+                      const Center(child: GlowingOrb(size: 82)),
+                      const SizedBox(height: 18),
 
-                  // Google sign-in: a real one, the server checks the Google token and opens a session
-                  InkWell(
-                    onTap: _isLoading ? null : _handleGoogleSignIn,
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
+                      Text(
+                        _isLoginMode ? 'Welcome back' : 'Create your account',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _isLoginMode
+                            ? 'Log in with your website account to continue'
+                            : 'Sign up to unlock personalized chats & history',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Google sign-in: a real one, the server checks the Google token and opens a session
+                      InkWell(
+                        onTap: _isLoading ? null : _handleGoogleSignIn,
                         borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          GoogleLogo(size: 22),
-                          SizedBox(width: 12),
-                          Text(
-                            'Continue with Google',
-                            style: TextStyle(
-                              color: Color(0xFF1F2937),
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
-                        ],
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              GoogleLogo(size: 22),
+                              SizedBox(width: 12),
+                              Text(
+                                'Continue with Google',
+                                style: TextStyle(
+                                  color: Color(0xFF0F172A),
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
 
                   const SizedBox(height: 20),
 
@@ -474,15 +501,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Submit Button
                   InkWell(
                     onTap: _isLoading ? null : _handleSubmit,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
-                        gradient: AppTheme.primaryGradient,
-                        borderRadius: BorderRadius.circular(12),
+                        gradient: AppTheme.bentoAccentGradient1,
+                        borderRadius: BorderRadius.circular(14),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.accentPurple.withValues(alpha: 0.4),
+                            color: AppTheme.accentPurple.withValues(alpha: 0.28),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -517,7 +544,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? "Don't have an account?"
                             : 'Already have an account?',
                         style: const TextStyle(
-                            color: AppTheme.textSecondary, fontSize: 13),
+                            color: Color(0xFF475569), fontSize: 13),
                       ),
                       const SizedBox(width: 6),
                       GestureDetector(
@@ -538,13 +565,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
                 ],
               ),
             ),
           ),
         ),
       ),
+    ),
+    ),
     );
   }
 }

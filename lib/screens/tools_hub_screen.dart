@@ -9,49 +9,11 @@ import 'tools/image_format_converter_screen.dart';
 import 'tools/compress_pdf_screen.dart';
 import 'tools/image_compressor_screen.dart';
 import 'tools/video_compressor_screen.dart';
+import 'tools/image_generator_screen.dart';
 
 class ToolsHubScreen extends StatelessWidget {
   final bool isRootTab;
   const ToolsHubScreen({super.key, this.isRootTab = false});
-
-  static const List<Map<String, dynamic>> _noteTemplates = [
-    {
-      'id': 'study',
-      'title': 'Study Notes',
-      'description':
-          'Chapter-wise structured notes, definitions, formulas, and high-yield exam revision points ⭐.',
-      'icon': Icons.school_rounded,
-      'color': Color(0xFF8B5CF6),
-      'badge': 'POPULAR ⭐',
-    },
-    {
-      'id': 'meeting',
-      'title': 'Meeting Minutes',
-      'description':
-          'Meeting agenda, attendee decisions, key discussion points, and clear follow-up action items.',
-      'icon': Icons.business_center_rounded,
-      'color': Color(0xFF06B6D4),
-      'badge': 'OFFICE & TEAMS',
-    },
-    {
-      'id': 'ideas',
-      'title': 'Brainstorm & Ideas',
-      'description':
-          'Unfiltered creative thoughts converted into organized, categorized, and actionable concepts.',
-      'icon': Icons.lightbulb_rounded,
-      'color': Color(0xFFF59E0B),
-      'badge': 'CREATIVE',
-    },
-    {
-      'id': 'summary',
-      'title': 'Executive Summary',
-      'description':
-          'High-impact 5-point executive recap of long lectures, conversations, or voice recordings.',
-      'icon': Icons.bolt_rounded,
-      'color': Color(0xFF10B981),
-      'badge': 'EXPRESS',
-    },
-  ];
 
   void _openVoiceNotes(BuildContext context, {String mode = 'study'}) {
     Navigator.push(
@@ -131,694 +93,369 @@ class ToolsHubScreen extends StatelessWidget {
     );
   }
 
-  // ─── MODAL BOTTOM SHEET: SHOW THE 4 STYLE CARDS ON CLICK ─────────────
-  void _showStyleSelectorModal(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetBg = isDark ? AppTheme.bgCard : Colors.white;
-    final itemBg = isDark ? const Color(0xFF13172E) : const Color(0xFFF8FAFC);
-    final borderCol = isDark ? AppTheme.borderColor : const Color(0xFFE2E8F0);
-    final textPrimary = isDark ? AppTheme.textPrimary : const Color(0xFF0F172A);
-    final textSecondary = isDark
-        ? AppTheme.textSecondary
-        : const Color(0xFF64748B);
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: sheetBg,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (modalContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: borderCol.withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Select Note Style',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Choose how you want your spoken audio formatted',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20),
-                      color: textSecondary,
-                      onPressed: () => Navigator.pop(modalContext),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                ..._noteTemplates.map((template) {
-                  final color = template['color'] as Color;
-                  final badge = template['badge'] as String;
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: itemBg,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: borderCol),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.pop(modalContext);
-                          _openVoiceNotes(
-                            context,
-                            mode: template['id'] as String,
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(14),
-                        child: Padding(
-                          padding: const EdgeInsets.all(13),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: color.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: color.withValues(alpha: 0.3),
-                                  ),
-                                ),
-                                child: Icon(
-                                  template['icon'] as IconData,
-                                  color: color,
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            template['title'] as String,
-                                            style: TextStyle(
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.bold,
-                                              color: textPrimary,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: color.withValues(
-                                              alpha: 0.12,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            badge,
-                                            style: TextStyle(
-                                              fontSize: 8.5,
-                                              fontWeight: FontWeight.w800,
-                                              color: color,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      template['description'] as String,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        height: 1.35,
-                                        color: textSecondary,
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 13,
-                                color: textSecondary.withValues(alpha: 0.5),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-        );
-      },
+  void _openImageGenerator(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ImageGeneratorScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgCol = isDark ? AppTheme.bgDark : const Color(0xFFF8FAFC);
-    final cardBg = isDark ? AppTheme.bgCard : Colors.white;
-    final borderCol = isDark ? AppTheme.borderColor : const Color(0xFFE2E8F0);
-    final textPrimary = isDark ? AppTheme.textPrimary : const Color(0xFF0F172A);
-    final textSecondary = isDark
-        ? AppTheme.textSecondary
-        : const Color(0xFF64748B);
+    final borderCol = AppTheme.borderColor;
+    final textPrimary = AppTheme.textPrimary;
+    final textSecondary = AppTheme.textSecondary;
+
+    final tools = <_ToolCardData>[
+      _ToolCardData(
+        title: 'Voice Notes',
+        subtitle: 'Speech to notes',
+        badge: 'PRO',
+        icon: Icons.keyboard_voice_rounded,
+        color: const Color(0xFF10B981),
+        onTap: () => _openVoiceNotes(context),
+      ),
+      _ToolCardData(
+        title: 'Word to PDF',
+        subtitle: 'DOCX & DOC to PDF',
+        badge: 'HD PDF',
+        icon: Icons.picture_as_pdf_rounded,
+        color: const Color(0xFF6366F1),
+        onTap: () => _openWordToPdf(context),
+      ),
+      _ToolCardData(
+        title: 'PDF to Word',
+        subtitle: 'Editable .DOCX',
+        badge: 'DOCX',
+        icon: Icons.description_rounded,
+        color: const Color(0xFF2563EB),
+        onTap: () => _openPdfToWord(context),
+      ),
+      _ToolCardData(
+        title: 'Image to PDF',
+        subtitle: 'Photos to single PDF',
+        badge: 'BATCH',
+        icon: Icons.photo_library_rounded,
+        color: const Color(0xFF8B5CF6),
+        onTap: () => _openImageToPdf(context),
+      ),
+      _ToolCardData(
+        title: 'Compress PDF',
+        subtitle: 'Reduce size up to 90%',
+        badge: 'OPTIMIZE',
+        icon: Icons.compress_rounded,
+        color: const Color(0xFFEC4899),
+        onTap: () => _openCompressPdf(context),
+      ),
+      _ToolCardData(
+        title: 'PDF to JPG',
+        subtitle: 'Pages as HD images',
+        badge: 'HIGH-RES',
+        icon: Icons.collections_rounded,
+        color: const Color(0xFFF97316),
+        onTap: () => _openPdfToJpg(context),
+      ),
+      _ToolCardData(
+        title: 'PDF to PNG',
+        subtitle: 'Lossless PNG export',
+        badge: 'LOSSLESS',
+        icon: Icons.image_outlined,
+        color: const Color(0xFF06B6D4),
+        onTap: () => _openPdfToPng(context),
+      ),
+      _ToolCardData(
+        title: 'Image Converter',
+        subtitle: 'JPG, PNG, WebP & more',
+        badge: 'UNIVERSAL',
+        icon: Icons.transform_rounded,
+        color: const Color(0xFF14B8A6),
+        onTap: () => _openImageFormatConverter(context),
+      ),
+      _ToolCardData(
+        title: 'Image Compressor',
+        subtitle: 'Smart size reducer',
+        badge: 'SMART',
+        icon: Icons.photo_size_select_small_rounded,
+        color: const Color(0xFFF59E0B),
+        onTap: () => _openImageCompressor(context),
+      ),
+      _ToolCardData(
+        title: 'Video Compressor',
+        subtitle: 'Fast H.264 compress',
+        badge: 'FFMPEG',
+        icon: Icons.movie_creation_rounded,
+        color: const Color(0xFF4F46E5),
+        onTap: () => _openVideoCompressor(context),
+      ),
+      _ToolCardData(
+        title: 'Image Generate',
+        subtitle: 'AI art & visuals',
+        badge: 'AI',
+        icon: Icons.auto_awesome_rounded,
+        color: const Color(0xFFEC4899),
+        onTap: () => _openImageGenerator(context),
+      ),
+    ];
 
     return Scaffold(
-      backgroundColor: bgCol,
-      appBar: AppBar(
-        backgroundColor: cardBg,
-        elevation: 0,
-        leading: isRootTab
-            ? null
-            : IconButton(
-                icon: Icon(Icons.arrow_back_rounded, color: textPrimary),
-                onPressed: () => Navigator.pop(context),
-              ),
-        title: Text(
-          'Axom AI Tools',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: textPrimary,
+      backgroundColor: AppTheme.bgMain,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(56.0),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.95),
+            border: Border(
+              bottom: BorderSide(color: borderCol, width: 0.5),
+            ),
           ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: borderCol, height: 1),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ═════════════════════════════════════════════════════════════════
-            // 1. FEATURED AI TOOLS SECTION
-            // ═════════════════════════════════════════════════════════════════
-            _buildSectionHeader('Featured AI Tools', 'PRO', const Color(0xFF10B981), textPrimary),
-            const SizedBox(height: 12),
-
-            _buildToolCard(
-              context: context,
-              title: 'Voice Notes Generator',
-              subtitle: 'Speech to Structured Text & Notes',
-              description: 'Dictate in real-time in Assamese, English, or Hindi. Auto-type, synthesize notes, and export to Word.',
-              badge: 'PRO ⭐',
-              icon: Icons.keyboard_voice_rounded,
-              color: const Color(0xFF10B981),
-              onTap: () => _showStyleSelectorModal(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            const SizedBox(height: 20),
-
-            // ═════════════════════════════════════════════════════════════════
-            // 2. PDF & DOCUMENT TOOLS SECTION
-            // ═════════════════════════════════════════════════════════════════
-            _buildSectionHeader('PDF & Document Tools', 'STUDY & OFFICE', const Color(0xFF6366F1), textPrimary),
-            const SizedBox(height: 12),
-
-            // Word to PDF
-            _buildToolCard(
-              context: context,
-              title: 'Word to PDF Converter',
-              subtitle: 'Lossless DOCX & DOC Conversion',
-              description: 'Convert Word files (.docx, .doc, .rtf, .txt) into pristine PDF documents with fonts, tables, and layout preserved.',
-              badge: 'HD PDF ⭐',
-              icon: Icons.picture_as_pdf_rounded,
-              color: const Color(0xFF6366F1),
-              onTap: () => _openWordToPdf(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            // PDF to Word
-            _buildToolCard(
-              context: context,
-              title: 'PDF to Word Converter',
-              subtitle: 'Editable Microsoft Word (.DOCX)',
-              description: 'Convert PDF files into fully editable Microsoft Word documents with tables, fonts, formatting, and layout preserved.',
-              badge: 'DOCX ⭐',
-              icon: Icons.description_rounded,
-              color: const Color(0xFF2563EB),
-              onTap: () => _openPdfToWord(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            // Image to PDF
-            _buildToolCard(
-              context: context,
-              title: 'Image to PDF Converter',
-              subtitle: 'Merge Photos into a Single PDF',
-              description: 'Convert JPG, PNG, and WebP images into a clean, vector-aligned PDF with page reordering and custom margins.',
-              badge: 'BATCH ⭐',
-              icon: Icons.photo_library_rounded,
-              color: const Color(0xFF8B5CF6),
-              onTap: () => _openImageToPdf(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            // Compress PDF
-            _buildToolCard(
-              context: context,
-              title: 'Compress PDF',
-              subtitle: 'Reduce PDF Size up to 90%',
-              description: 'Shrink large PDF documents while maintaining pristine text sharpness, fonts, and image clarity.',
-              badge: 'OPTIMIZE ⭐',
-              icon: Icons.compress_rounded,
-              color: const Color(0xFFEC4899),
-              onTap: () => _openCompressPdf(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            const SizedBox(height: 20),
-
-            // ═════════════════════════════════════════════════════════════════
-            // 3. MEDIA & CONVERSION TOOLS SECTION
-            // ═════════════════════════════════════════════════════════════════
-            _buildSectionHeader('Media & Conversion Tools', 'FAST & CRISP', const Color(0xFFF59E0B), textPrimary),
-            const SizedBox(height: 12),
-
-            // PDF to JPG
-            _buildToolCard(
-              context: context,
-              title: 'PDF to JPG Converter',
-              subtitle: 'Extract Pages as High-Res Images',
-              description: 'Convert each page of your PDF into crisp, individual JPG images or download everything in a clean ZIP.',
-              badge: 'HIGH-RES ⭐',
-              icon: Icons.collections_rounded,
-              color: const Color(0xFFF97316),
-              onTap: () => _openPdfToJpg(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            // PDF to PNG
-            _buildToolCard(
-              context: context,
-              title: 'PDF to PNG Converter',
-              subtitle: 'Lossless Transparent PNG Extraction',
-              description: 'Export PDF pages as crisp, lossless PNG graphics with ultra-sharp text and pixel-perfect raster quality.',
-              badge: 'LOSSLESS ⭐',
-              icon: Icons.image_outlined,
-              color: const Color(0xFF06B6D4),
-              onTap: () => _openPdfToPng(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            // Universal Image Format Converter
-            _buildToolCard(
-              context: context,
-              title: 'Image Format Converter',
-              subtitle: 'Universal Multi-Format Image Engine',
-              description: 'Easily convert between JPG, PNG, WebP, PDF, BMP, and SVG with one click and instant download.',
-              badge: 'UNIVERSAL ⭐',
-              icon: Icons.transform_rounded,
-              color: const Color(0xFF14B8A6),
-              onTap: () => _openImageFormatConverter(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            // Image Compressor
-            _buildToolCard(
-              context: context,
-              title: 'Image Compressor',
-              subtitle: 'Lossless JPEG, PNG & WebP Reducer',
-              description: 'Reduce photo file sizes by up to 85% with smart perceptual color optimization and batch processing.',
-              badge: 'SMART ⭐',
-              icon: Icons.photo_size_select_small_rounded,
-              color: const Color(0xFFF59E0B),
-              onTap: () => _openImageCompressor(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            // Video Compressor
-            _buildToolCard(
-              context: context,
-              title: 'Video Compressor',
-              subtitle: 'FFmpeg H.264 Hardware Acceleration',
-              description: 'Compress MP4, MOV, and MKV videos for WhatsApp, Instagram Reels, and Email with zero audio sync delay.',
-              badge: 'FFMPEG ⭐',
-              icon: Icons.movie_creation_rounded,
-              color: const Color(0xFF4F46E5),
-              onTap: () => _openVideoCompressor(context),
-              isDark: isDark,
-              cardBg: cardBg,
-              borderCol: borderCol,
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
-
-            const SizedBox(height: 24),
-
-            // ═════════════════════════════════════════════════════════════════
-            // PRO FEATURES INFO PILLS
-            // ═════════════════════════════════════════════════════════════════
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF131D31)
-                    : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: borderCol),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.verified_rounded,
-                        size: 16,
-                        color: Color(0xFF10B981),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Axom AI Core Engines',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
-                          color: textPrimary,
+                  if (!isRootTab) ...[
+                    IconButton(
+                      icon: Icon(Icons.arrow_back_rounded,
+                          color: textPrimary, size: 22),
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 36, minHeight: 36),
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: 'Back',
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  // Same Axom AI + Assam AI Pill as HeaderBar
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: borderCol),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Axom AI',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: textPrimary,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _buildFeatureChip(
-                        'Pure Assamese Orthography (ৰ/ৱ)',
-                        isDark,
-                      ),
-                      _buildFeatureChip('100% Vector Layout Retention', isDark),
-                      _buildFeatureChip('Lossless Fonts & Tables', isDark),
-                      _buildFeatureChip('Zero Watermark PDFs', isDark),
-                      _buildFeatureChip('Native Android SAF Storage', isDark),
-                      _buildFeatureChip('Direct Cloud Download', isDark),
-                    ],
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.primaryGradient,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Assam AI',
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
+        ),
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.bentoPageGradient,
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 2-Column Bento Grid (No Section Headers)
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: tools.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.08,
+                ),
+                itemBuilder: (context, index) {
+                  final tool = tools[index];
+                  final useFirstGradient = index.isEven;
+                  return _buildBentoToolCard(
+                    tool: tool,
+                    useFirstGradient: useFirstGradient,
+                    textPrimary: textPrimary,
+                    textSecondary: textSecondary,
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title, String badge, Color badgeColor, Color textColor) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 15.5,
-            fontWeight: FontWeight.bold,
-            color: textColor,
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 3,
-          ),
-          decoration: BoxDecoration(
-            color: badgeColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            badge,
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              color: badgeColor,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildToolCard({
-    required BuildContext context,
-    required String title,
-    required String subtitle,
-    required String description,
-    required String badge,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-    required bool isDark,
-    required Color cardBg,
-    required Color borderCol,
+  Widget _buildBentoToolCard({
+    required _ToolCardData tool,
+    required bool useFirstGradient,
     required Color textPrimary,
     required Color textSecondary,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: color.withValues(alpha: 0.35),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Tool Icon Box
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: color.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    icon,
-                    color: color,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 14),
+    final surfaceGradient = useFirstGradient
+        ? AppTheme.bentoLightSurface1
+        : AppTheme.bentoLightSurface2;
+    final borderCol = useFirstGradient
+        ? const Color(0xFFA7F3D0)
+        : const Color(0xFFC7D2FE);
 
-                // Title, Subtitle, Description
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.bold,
-                                color: textPrimary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              badge,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.bold,
-                                color: color,
-                              ),
-                            ),
-                          ),
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: tool.onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: surfaceGradient,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: borderCol, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Top Row: Icon Box + Badge
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          tool.color,
+                          tool.color.withValues(alpha: 0.78),
                         ],
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: color,
+                      borderRadius: BorderRadius.circular(13),
+                      boxShadow: [
+                        BoxShadow(
+                          color: tool.color.withValues(alpha: 0.25),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        description,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.45,
-                          color: textSecondary,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      tool.icon,
+                      color: Colors.white,
+                      size: 21,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 14,
-                  color: textSecondary.withValues(alpha: 0.6),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: tool.color.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      tool.badge,
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: tool.color,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
 
-  Widget _buildFeatureChip(String label, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-          width: 0.8,
+              // Bottom: Title + Subtitle
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tool.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: textPrimary,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    tool.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.check_circle_rounded,
-            size: 12,
-            color: Color(0xFF10B981),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white70 : const Color(0xFF334155),
-            ),
-          ),
-        ],
       ),
     );
   }
+}
+
+class _ToolCardData {
+  final String title;
+  final String subtitle;
+  final String badge;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ToolCardData({
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
 }

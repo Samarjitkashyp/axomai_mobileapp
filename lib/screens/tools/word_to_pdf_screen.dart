@@ -9,6 +9,7 @@ import '../../services/download_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/tool_header_bar.dart';
 
 const int kFreeDailyLimit = 20;
 const int kProBatchLimit = 20;
@@ -451,7 +452,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF0E0F1C),
+        backgroundColor: AppTheme.bgCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: BorderSide(color: Colors.amber.withValues(alpha: 0.4)),
@@ -479,7 +480,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: AppTheme.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -571,27 +572,19 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.bgMain,
-      appBar: AppBar(
-        backgroundColor: AppTheme.bgMain,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppTheme.textPrimary, size: 20),
-          onPressed: () => Navigator.pop(context),
+      appBar: const ToolHeaderBar(),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.bentoPageGradient,
         ),
-        title: const Text(
-          'Word to PDF Converter',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.textPrimary,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight - 24),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Quota & Tier Badge Banner
             Center(
@@ -683,48 +676,47 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
 
             const SizedBox(height: 14),
 
-            // Mode Selector (Single Document vs Pro Batch)
-            Center(
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: AppTheme.bgCard,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppTheme.borderColor),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildModeButton(
-                      mode: 'single',
-                      title: 'Single Document',
-                      icon: Icons.description_rounded,
-                      isActive: _mode == 'single',
-                      onTap: () {
-                        setState(() {
-                          _mode = 'single';
-                          if (_selectedFiles.length > 1) {
-                            _selectedFiles = [_selectedFiles.first];
-                          }
-                        });
-                      },
-                    ),
-                    _buildModeButton(
-                      mode: 'batch',
-                      title: '👑 Pro Batch',
-                      icon: Icons.layers_rounded,
-                      isActive: _mode == 'batch',
-                      isProBadge: !_isPro,
-                      onTap: () {
-                        if (!_isPro) {
-                          _showUpgradeDialog();
-                        } else {
-                          setState(() => _mode = 'batch');
+            // Mode Selector (Single Document vs Pro Batch - 2 Rows)
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppTheme.bgCard,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppTheme.borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildModeButton(
+                    mode: 'single',
+                    title: 'Single Document',
+                    icon: Icons.description_rounded,
+                    isActive: _mode == 'single',
+                    onTap: () {
+                      setState(() {
+                        _mode = 'single';
+                        if (_selectedFiles.length > 1) {
+                          _selectedFiles = [_selectedFiles.first];
                         }
-                      },
-                    ),
-                  ],
-                ),
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  _buildModeButton(
+                    mode: 'batch',
+                    title: '👑 Pro Batch',
+                    icon: Icons.layers_rounded,
+                    isActive: _mode == 'batch',
+                    isProBadge: !_isPro,
+                    onTap: () {
+                      if (!_isPro) {
+                        _showUpgradeDialog();
+                      } else {
+                        setState(() => _mode = 'batch');
+                      }
+                    },
+                  ),
+                ],
               ),
             ),
 
@@ -1372,8 +1364,9 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                 onTap: _isConverting || isDailyLimitReached ? null : _pickFiles,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
+                  constraints: const BoxConstraints(minHeight: 280),
                   padding: const EdgeInsets.symmetric(
-                      vertical: 40, horizontal: 20),
+                      vertical: 48, horizontal: 20),
                   decoration: BoxDecoration(
                     color: AppTheme.bgCard,
                     borderRadius: BorderRadius.circular(20),
@@ -1383,6 +1376,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                     ),
                   ),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
                         width: 60,
@@ -1460,40 +1454,57 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
               ),
             ],
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // Trust Details Cards (1 card per row for clean, neat mobile UI)
-            _buildTrustItem(
-              icon: Icons.shield_outlined,
-              color: AppTheme.successGreen,
-              title: 'Free: 20 Files / Day',
-              subtitle:
-                  '100% original fonts, tables, margins & zero watermarks',
-              badge: 'Free Tier',
-              badgeColor: AppTheme.successGreen,
+            // Note Section
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: AppTheme.bentoLightSurface1,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: Color(0xFF059669),
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Note',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '• Supported Formats: Easily convert DOCX, DOC, RTF, TXT, and ODT documents into clean, high-resolution PDFs.\n'
+                    '• Why Axom AI is Better: Unlike generic converters that break formatting, we preserve your original fonts, tables, margins, and layout with zero watermarks.\n'
+                    '• Daily Limit: Convert up to 20 files every day for free.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.55,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 10),
-            _buildTrustItem(
-              icon: Icons.workspace_premium_rounded,
-              color: Colors.amber,
-              title: 'Pro Batch Mode',
-              subtitle:
-                  'Convert up to 20 documents simultaneously with 1-click ZIP',
-              badge: 'PRO',
-              badgeColor: Colors.amber,
-            ),
-            const SizedBox(height: 10),
-            _buildTrustItem(
-              icon: Icons.lock_outline_rounded,
-              color: AppTheme.accentPurple,
-              title: 'Private & Secure Processing',
-              subtitle:
-                  'TLS 1.3 encrypted transfer with instantaneous automatic purge',
-              badge: 'Secure',
-              badgeColor: AppTheme.accentPurple,
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
           ],
+        ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -1517,6 +1528,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon,
                 size: 14,
@@ -1553,84 +1565,6 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
             ],
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTrustItem({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-    String? badge,
-    Color? badgeColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.bgCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.borderColor),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: color.withValues(alpha: 0.25)),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.textSecondary,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (badge != null) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: (badgeColor ?? color).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: (badgeColor ?? color).withValues(alpha: 0.3),
-                ),
-              ),
-              child: Text(
-                badge,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: badgeColor ?? color,
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

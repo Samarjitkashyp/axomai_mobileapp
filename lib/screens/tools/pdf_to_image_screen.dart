@@ -7,6 +7,7 @@ import '../../services/download_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/tool_header_bar.dart';
 
 const int kFreeDailyLimit = 20;
 const int kMaxFileSizeMb = 35;
@@ -334,26 +335,10 @@ class _PdfToImageScreenState extends State<PdfToImageScreen> {
     final isJpg = _format == 'jpg';
 
     return Scaffold(
-      backgroundColor: AppTheme.bgDark,
-      appBar: AppBar(
-        backgroundColor: AppTheme.bgCard,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
-              color: AppTheme.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'PDF to ${_format.toUpperCase()} Converter',
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary,
-          ),
-        ),
+      backgroundColor: AppTheme.bgMain,
+      appBar: ToolHeaderBar(
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 14),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: _isPro
@@ -391,12 +376,12 @@ class _PdfToImageScreenState extends State<PdfToImageScreen> {
             ),
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: AppTheme.borderColor, height: 1),
-        ),
       ),
-      body: SingleChildScrollView(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.bentoPageGradient,
+        ),
+        child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -851,8 +836,9 @@ class _PdfToImageScreenState extends State<PdfToImageScreen> {
                 onTap: _isConverting || isDailyLimitReached ? null : _pickPdf,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
+                  constraints: const BoxConstraints(minHeight: 280),
                   padding: const EdgeInsets.symmetric(
-                      vertical: 40, horizontal: 20),
+                      vertical: 48, horizontal: 20),
                   decoration: BoxDecoration(
                     color: AppTheme.bgCard,
                     borderRadius: BorderRadius.circular(20),
@@ -862,6 +848,7 @@ class _PdfToImageScreenState extends State<PdfToImageScreen> {
                     ),
                   ),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
                         width: 60,
@@ -936,36 +923,54 @@ class _PdfToImageScreenState extends State<PdfToImageScreen> {
               ),
             ],
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            _buildTrustItem(
-              icon: Icons.hd_rounded,
-              color: const Color(0xFFF59E0B),
-              title: '150 DPI High-Definition Pixels',
-              subtitle: 'Sharp, print-ready image rendering per page',
-              badge: 'HD',
-              badgeColor: const Color(0xFFF59E0B),
-            ),
-            const SizedBox(height: 10),
-            _buildTrustItem(
-              icon: Icons.shield_outlined,
-              color: AppTheme.successGreen,
-              title: 'Free: 20 Conversions / Day',
-              subtitle: 'Zero watermarks with instant clean exports',
-              badge: 'Free Tier',
-              badgeColor: AppTheme.successGreen,
-            ),
-            const SizedBox(height: 10),
-            _buildTrustItem(
-              icon: Icons.lock_outline_rounded,
-              color: AppTheme.accentPurple,
-              title: '100% Private & Secure',
-              subtitle: 'Encrypted transfer with automatic immediate purge',
-              badge: 'Secure',
-              badgeColor: AppTheme.accentPurple,
+            // Note Section
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: AppTheme.bentoLightSurface1,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: Color(0xFF059669),
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Note',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '• Supported Output: Extract every PDF page as crisp JPG or lossless PNG images.\n'
+                    '• Why Axom AI is Better: High-definition 150 DPI rendering keeps text and graphics sharp with zero watermarks.\n'
+                    '• Daily Limit: Convert up to 20 PDF files every day for free.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.55,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../services/download_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/tool_header_bar.dart';
 
 const int kFreeDailyLimit = 3;
 const int kMaxFreeUploadMb = 50;
@@ -474,41 +475,9 @@ class _VideoCompressorScreenState extends State<VideoCompressorScreen> {
 
     return Scaffold(
       backgroundColor: bgCol,
-      appBar: AppBar(
-        backgroundColor: cardBg,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Video Compressor',
-              style: TextStyle(
-                fontSize: 16.5,
-                fontWeight: FontWeight.bold,
-                color: textPrimary,
-              ),
-            ),
-            Text(
-              'FFmpeg H.264 Hardware Acceleration',
-              style: TextStyle(
-                fontSize: 11,
-                color: textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: borderCol, height: 1),
-        ),
+      appBar: ToolHeaderBar(
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 14),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
@@ -541,7 +510,11 @@ class _VideoCompressorScreenState extends State<VideoCompressorScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.bentoPageGradient,
+        ),
+        child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1239,8 +1212,54 @@ class _VideoCompressorScreenState extends State<VideoCompressorScreen> {
               textPrimary: textPrimary,
               textSecondary: textSecondary,
             ),
+            const SizedBox(height: 16),
+
+            // Note Section
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: AppTheme.bentoLightSurface1,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: Color(0xFF059669),
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Note',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '• Supported Formats: Compress MP4, MOV, and MKV videos for WhatsApp, Reels, and Email.\n'
+                    '• Why Axom AI is Better: Fast FFmpeg H.264 encoding keeps audio in sync and visuals crisp with zero watermarks.\n'
+                    '• Daily Limit: Compress up to 3 videos (50 MB max) every day for free.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.55,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
+      ),
       ),
     );
   }

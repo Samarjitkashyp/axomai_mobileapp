@@ -222,14 +222,6 @@ class ToolsSheet extends StatelessWidget {
                                   ],
                                 ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                tool.description,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
                             ],
                           ),
                         ),

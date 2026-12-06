@@ -116,18 +116,14 @@ class _LoginModalState extends State<LoginModal> {
       child: Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: AppTheme.bgCard,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppTheme.borderColor, width: 1.2),
+          gradient: AppTheme.bentoLightSurface1,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.6),
-              blurRadius: 30,
-              offset: const Offset(0, 10),
-            ),
-            BoxShadow(
-              color: AppTheme.accentPurple.withValues(alpha: 0.15),
-              blurRadius: 20,
+              color: const Color(0xFF0F172A).withValues(alpha: 0.14),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
             ),
           ],
         ),
@@ -145,7 +141,7 @@ class _LoginModalState extends State<LoginModal> {
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          gradient: AppTheme.primaryGradient,
+                          gradient: AppTheme.bentoAccentGradient1,
                           borderRadius: BorderRadius.circular(9),
                         ),
                         alignment: Alignment.center,
@@ -164,14 +160,14 @@ class _LoginModalState extends State<LoginModal> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
+                          color: Color(0xFF0F172A),
                         ),
                       ),
                     ],
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded,
-                        color: AppTheme.textSecondary, size: 20),
+                        color: Color(0xFF475569), size: 20),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     onPressed: () => Navigator.pop(context),
@@ -212,7 +208,7 @@ class _LoginModalState extends State<LoginModal> {
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
                             gradient: _isLoginMode
-                                ? AppTheme.primaryGradient
+                                ? AppTheme.bentoAccentGradient1
                                 : null,
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -240,7 +236,7 @@ class _LoginModalState extends State<LoginModal> {
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
                             gradient: !_isLoginMode
-                                ? AppTheme.primaryGradient
+                                ? AppTheme.bentoAccentGradient1
                                 : null,
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -301,13 +297,13 @@ class _LoginModalState extends State<LoginModal> {
               TextField(
                 controller: _usernameController,
                 style: const TextStyle(
-                    fontSize: 13.5, color: AppTheme.textPrimary),
+                    fontSize: 13.5, color: Color(0xFF0F172A)),
                 decoration: InputDecoration(
                   labelText: _isLoginMode ? 'Username or Email' : 'Username',
                   labelStyle: const TextStyle(
                       color: AppTheme.textMuted, fontSize: 13),
                   prefixIcon: const Icon(Icons.person_outline_rounded,
-                      size: 18, color: AppTheme.textSecondary),
+                      size: 18, color: Color(0xFF475569)),
                   filled: true,
                   fillColor: AppTheme.bgPill,
                   contentPadding: const EdgeInsets.symmetric(
@@ -334,13 +330,13 @@ class _LoginModalState extends State<LoginModal> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   style: const TextStyle(
-                      fontSize: 13.5, color: AppTheme.textPrimary),
+                      fontSize: 13.5, color: Color(0xFF0F172A)),
                   decoration: InputDecoration(
                     labelText: 'Email Address',
                     labelStyle: const TextStyle(
                         color: AppTheme.textMuted, fontSize: 13),
                     prefixIcon: const Icon(Icons.mail_outline_rounded,
-                        size: 18, color: AppTheme.textSecondary),
+                        size: 18, color: Color(0xFF475569)),
                     filled: true,
                     fillColor: AppTheme.bgPill,
                     contentPadding: const EdgeInsets.symmetric(
@@ -369,13 +365,13 @@ class _LoginModalState extends State<LoginModal> {
                 controller: _passwordController,
                 obscureText: _obscurePassword,
                 style: const TextStyle(
-                    fontSize: 13.5, color: AppTheme.textPrimary),
+                    fontSize: 13.5, color: Color(0xFF0F172A)),
                 decoration: InputDecoration(
                   labelText: 'Password',
                   labelStyle: const TextStyle(
                       color: AppTheme.textMuted, fontSize: 13),
                   prefixIcon: const Icon(Icons.lock_outline_rounded,
-                      size: 18, color: AppTheme.textSecondary),
+                      size: 18, color: Color(0xFF475569)),
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscurePassword
@@ -413,13 +409,13 @@ class _LoginModalState extends State<LoginModal> {
                   controller: _confirmPasswordController,
                   obscureText: _obscurePassword,
                   style: const TextStyle(
-                      fontSize: 13.5, color: AppTheme.textPrimary),
+                      fontSize: 13.5, color: Color(0xFF0F172A)),
                   decoration: InputDecoration(
                     labelText: 'Confirm Password',
                     labelStyle: const TextStyle(
                         color: AppTheme.textMuted, fontSize: 13),
                     prefixIcon: const Icon(Icons.lock_outline_rounded,
-                        size: 18, color: AppTheme.textSecondary),
+                        size: 18, color: Color(0xFF475569)),
                     filled: true,
                     fillColor: AppTheme.bgPill,
                     contentPadding: const EdgeInsets.symmetric(
@@ -451,7 +447,7 @@ class _LoginModalState extends State<LoginModal> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    gradient: AppTheme.primaryGradient,
+                    gradient: AppTheme.bentoAccentGradient1,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
@@ -488,7 +484,7 @@ class _LoginModalState extends State<LoginModal> {
                   'Continue as Guest',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary,
+                    color: Color(0xFF475569),
                   ),
                 ),
               ),

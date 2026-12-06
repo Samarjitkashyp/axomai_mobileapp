@@ -821,6 +821,9 @@ class ApiService {
     required String prompt,
     String style = 'cinematic',
     String aspectRatio = '1:1',
+    String size = '1024x1024',
+    String quality = 'high',
+    String model = 'openai-image-2.6',
   }) async {
     final baseUrl = await StorageService.loadApiBaseUrl();
     final url = Uri.parse('$baseUrl/api/generate-image/');
@@ -837,6 +840,9 @@ class ApiService {
           'prompt': prompt,
           'style': style,
           'aspect_ratio': aspectRatio,
+          'size': size,
+          'quality': quality,
+          'model': model,
         }),
       ).timeout(const Duration(seconds: 90));
 

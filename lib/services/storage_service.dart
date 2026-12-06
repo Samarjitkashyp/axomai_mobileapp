@@ -44,10 +44,9 @@ class StorageService {
     return prefs.getString(_currentSessionIdKey);
   }
 
-  // Theme mode
+  // Theme mode (Bento Light Theme enforced)
   static Future<bool> loadIsDarkMode() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_isDarkModeKey) ?? true;
+    return false;
   }
 
   static Future<void> saveIsDarkMode(bool isDark) async {

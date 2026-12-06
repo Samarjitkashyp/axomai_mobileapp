@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/api_service.dart';
@@ -34,6 +35,12 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
   String _synthesisMode = 'study'; // 'study', 'meeting', 'ideas', 'summary'
 
   // Recording & Processing States
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _speechInitialized = false;
+  List<stt.LocaleName> _speechLocales = [];
+  bool _usingLiveSpeech = false;
+  String _livePartialText = '';
+
   bool _isListening = false;
   bool _isProcessing = false;
   bool _isContinuousMode =
@@ -68,20 +75,6 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
     'hindi': 'हिन्दी (Hindi)',
   };
 
-  String _getModeBadge() {
-    switch (_synthesisMode) {
-      case 'meeting':
-        return 'MEETING';
-      case 'ideas':
-        return 'BRAINSTORM';
-      case 'summary':
-        return 'SUMMARY';
-      case 'study':
-      default:
-        return 'STUDY NOTES';
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -99,7 +92,9 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
     _titleController.dispose();
     _transcriptController.dispose();
     _scrollController.dispose();
-    if (_isListening) {
+    if (_usingLiveSpeech || _speech.isListening) {
+      _speech.cancel();
+    } else if (_isListening) {
       VoiceService.instance.cancelRecording();
     }
     super.dispose();
@@ -114,7 +109,170 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
     }
   }
 
+  String? _resolveSpeechLocaleId(String spokenLang) {
+    if (!_speechInitialized || _speechLocales.isEmpty) return null;
+    final ids = _speechLocales.map((l) => l.localeId).toList();
+
+    String? findFirst(List<String> preferred, String prefix) {
+      for (final p in preferred) {
+        final match = ids.where((id) => id.toLowerCase() == p.toLowerCase());
+        if (match.isNotEmpty) return match.first;
+      }
+      final prefixMatch = ids.where(
+        (id) => id.toLowerCase().startsWith(prefix.toLowerCase()),
+      );
+      return prefixMatch.isNotEmpty ? prefixMatch.first : null;
+    }
+
+    switch (spokenLang) {
+      case 'english':
+        return findFirst(['en_IN', 'en_US', 'en_GB'], 'en_');
+      case 'hindi':
+        return findFirst(['hi_IN'], 'hi_');
+      case 'hinglish':
+        return findFirst(['en_IN', 'hi_IN', 'en_US'], 'en_');
+      case 'assamese':
+        return findFirst(['as_IN'], 'as_');
+      default:
+        return null;
+    }
+  }
+
+  Future<void> _processAndAppendRecognizedText(String rawText) async {
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty) return;
+
+    String processedText = trimmed;
+    if (_targetLanguage != 'same' && _targetLanguage != _spokenLanguage) {
+      if (mounted) {
+        setState(() {
+          _statusMessage =
+              'অনুবাদ কৰি থকা হৈছে (${_targetLangLabels[_targetLanguage]})...';
+        });
+      }
+      final transRes = await ApiService.translateVoiceNotes(
+        text: processedText,
+        sourceLang: _spokenLanguage,
+        targetLang: _targetLanguage,
+      );
+      if (transRes['success'] == true && transRes['translated_text'] != null) {
+        processedText = transRes['translated_text'].toString().trim();
+      }
+    }
+
+    if (_targetLanguage == 'assamese' ||
+        (_targetLanguage == 'same' && _spokenLanguage == 'assamese')) {
+      processedText = VoiceService.purifyAssamese(processedText);
+    }
+
+    if (mounted) {
+      _appendSpokenText(processedText);
+    }
+  }
+
+  Future<void> _startLiveSpeechListening(String localeId) async {
+    if (!mounted || !_isListening) return;
+    await _speech.listen(
+      localeId: localeId,
+      listenFor: const Duration(seconds: 60),
+      pauseFor: const Duration(seconds: 4),
+      listenOptions: stt.SpeechListenOptions(
+        partialResults: true,
+        listenMode: stt.ListenMode.dictation,
+      ),
+      onResult: (result) async {
+        if (!mounted || !_isListening) return;
+        final words = result.recognizedWords.trim();
+        if (!result.finalResult) {
+          setState(() => _livePartialText = words);
+          return;
+        }
+
+        setState(() => _livePartialText = '');
+        if (words.isNotEmpty) {
+          await _processAndAppendRecognizedText(words);
+        }
+
+        if (mounted && _isListening) {
+          if (_isContinuousMode) {
+            await _startLiveSpeechListening(localeId);
+          } else {
+            await _stopRecording(manualStop: false);
+          }
+        }
+      },
+    );
+  }
+
   Future<void> _startRecording() async {
+    if (!_speechInitialized) {
+      try {
+        _speechInitialized = await _speech.initialize(
+          onError: (err) {
+            debugPrint('SpeechToText error: ${err.errorMsg}');
+            if (mounted && _usingLiveSpeech && _isListening && _isContinuousMode) {
+              Future.delayed(const Duration(milliseconds: 200), () {
+                if (mounted && _usingLiveSpeech && _isListening) {
+                  final loc = _resolveSpeechLocaleId(_spokenLanguage);
+                  if (loc != null) _startLiveSpeechListening(loc);
+                }
+              });
+            }
+          },
+          onStatus: (status) {
+            debugPrint('SpeechToText status: $status');
+            if ((status == 'done' || status == 'notListening') &&
+                mounted &&
+                _usingLiveSpeech &&
+                _isListening &&
+                _isContinuousMode) {
+              Future.delayed(const Duration(milliseconds: 150), () {
+                if (mounted && _usingLiveSpeech && _isListening && !_speech.isListening) {
+                  final loc = _resolveSpeechLocaleId(_spokenLanguage);
+                  if (loc != null) _startLiveSpeechListening(loc);
+                }
+              });
+            }
+          },
+        );
+        if (_speechInitialized) {
+          _speechLocales = await _speech.locales();
+        }
+      } catch (e) {
+        debugPrint('SpeechToText init failed: $e');
+        _speechInitialized = false;
+      }
+    }
+
+    final localeId = _resolveSpeechLocaleId(_spokenLanguage);
+    if (localeId != null && _speechInitialized) {
+      // Ensure VoiceService recorder is not active to avoid Android mic contention.
+      if (VoiceService.instance.recording.value) {
+        await VoiceService.instance.cancelRecording();
+      }
+
+      setState(() {
+        _usingLiveSpeech = true;
+        _livePartialText = '';
+        _isListening = true;
+        _statusMessage = 'Listening live... speak now...';
+        _recordSeconds = 0;
+      });
+
+      _recordTimer?.cancel();
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (mounted) setState(() => _recordSeconds++);
+      });
+
+      await _startLiveSpeechListening(localeId);
+      return;
+    }
+
+    // Fallback to VoiceService (/api/stt/ with axomai-speech-xuna)
+    if (_speech.isListening) {
+      await _speech.stop();
+    }
+
     final hasPermission = await VoiceService.instance.hasMicPermission();
     if (!hasPermission) {
       final allowed = await VoiceService.instance.startRecording(
@@ -131,6 +289,8 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
     }
 
     setState(() {
+      _usingLiveSpeech = false;
+      _livePartialText = '';
       _isListening = true;
       _statusMessage = _spokenLanguage == 'assamese'
           ? 'শুনিয়ে আছোঁ... আপুনি অসমীয়াত কৈ যাওক...'
@@ -144,6 +304,9 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
     });
 
     final started = await VoiceService.instance.startRecording(
+      silenceStopMs: _spokenLanguage == 'assamese'
+          ? 650
+          : VoiceService.silenceStopMs,
       onAutoStop: () {
         if (mounted && _isListening) {
           _handleSpeechChunk();
@@ -228,6 +391,24 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
 
   Future<void> _stopRecording({bool manualStop = true}) async {
     _recordTimer?.cancel();
+    if (_usingLiveSpeech) {
+      final pendingPartial = _livePartialText.trim();
+      await _speech.stop();
+      if (manualStop && pendingPartial.isNotEmpty) {
+        await _processAndAppendRecognizedText(pendingPartial);
+      }
+      if (mounted) {
+        setState(() {
+          _usingLiveSpeech = false;
+          _livePartialText = '';
+          _isListening = false;
+          _isProcessing = false;
+          _statusMessage = '';
+        });
+      }
+      return;
+    }
+
     if (manualStop && _isListening) {
       setState(() {
         _isProcessing = true;
@@ -517,14 +698,9 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
   // ─── BUILD UI ────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgMain = isDark ? AppTheme.bgMain : const Color(0xFFF8FAFC);
-    final cardBg = isDark ? AppTheme.bgCard : Colors.white;
-    final borderColor = isDark ? AppTheme.borderColor : const Color(0xFFE2E8F0);
-    final textPrimary = isDark ? AppTheme.textPrimary : const Color(0xFF0F172A);
-    final textSecondary = isDark
-        ? AppTheme.textSecondary
-        : const Color(0xFF64748B);
+    final borderColor = AppTheme.borderColor;
+    final textPrimary = AppTheme.textPrimary;
+    final textSecondary = AppTheme.textSecondary;
 
     final wordCount = _transcriptController.text
         .split(RegExp(r'\s+'))
@@ -532,149 +708,271 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
         .length;
 
     return Scaffold(
-      backgroundColor: bgMain,
+      backgroundColor: AppTheme.bgMain,
       appBar: AppBar(
-        backgroundColor: bgMain,
+        backgroundColor: Colors.white,
         elevation: 0,
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    'Voice Notes Generator',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _getModeBadge(),
-                    style: const TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF10B981),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const Text(
-              'Real-time Speech-to-Text & Notes',
-              style: TextStyle(fontSize: 11, color: AppTheme.accentEmerald),
-            ),
-          ],
+        title: Text(
+          'Voice Notes',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: textPrimary,
+            letterSpacing: -0.3,
+          ),
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              Icons.cleaning_services_rounded,
-              color: textSecondary,
-              size: 20,
-            ),
-            tooltip: 'Purify Assamese (ৰ & ৱ)',
-            onPressed: _purifyTextScript,
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.delete_outline_rounded,
-              color: textSecondary,
-              size: 20,
-            ),
-            tooltip: 'Clear',
-            onPressed: _clearContent,
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Tab Switcher: Live Transcript vs Structured Notes
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              padding: const EdgeInsets.all(4),
+          // Compact Spoken Language Pill
+          PopupMenuButton<String>(
+            tooltip: 'Spoken Language',
+            onSelected: (v) => setState(() => _spokenLanguage = v),
+            itemBuilder: (_) => _spokenLangLabels.entries
+                .map((e) => PopupMenuItem(value: e.key, child: Text(e.value)))
+                .toList(),
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: 11),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF1E293B)
-                    : const Color(0xFFE2E8F0),
-                borderRadius: BorderRadius.circular(14),
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
               ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: _buildTabButton(
-                      index: 0,
-                      icon: Icons.edit_note_rounded,
-                      label: 'Spoken Editor',
-                      active: _selectedTabIndex == 0,
-                      badge: '$wordCount words',
-                    ),
+                  const Icon(
+                    Icons.mic_rounded,
+                    size: 14,
+                    color: Color(0xFF10B981),
                   ),
                   const SizedBox(width: 4),
-                  Expanded(
-                    child: _buildTabButton(
-                      index: 1,
-                      icon: Icons.auto_awesome_rounded,
-                      label: 'AI Notes',
-                      active: _selectedTabIndex == 1,
-                      badge: _structuredMarkdown.isNotEmpty ? 'READY' : null,
+                  Text(
+                    _spokenLanguage == 'assamese'
+                        ? 'অসমীয়া'
+                        : (_spokenLangLabels[_spokenLanguage] ?? 'English'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF065F46),
                     ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 16,
+                    color: Color(0xFF059669),
                   ),
                 ],
               ),
             ),
-
-            // Language & Mode Bar
-            _buildLanguageConfigBar(
-              isDark,
-              cardBg,
-              borderColor,
-              textPrimary,
-              textSecondary,
-            ),
-
-            // Main Editor Body
-            Expanded(
-              child: _selectedTabIndex == 0
-                  ? _buildTranscriptEditor(
-                      isDark,
-                      cardBg,
-                      borderColor,
-                      textPrimary,
-                      textSecondary,
-                    )
-                  : _buildStructuredNotesView(
-                      isDark,
-                      cardBg,
-                      borderColor,
-                      textPrimary,
-                      textSecondary,
+          ),
+          // Overflow Menu for secondary tools (Upload Audio, Translate, Purify, Continuous, Clear)
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert_rounded, color: textSecondary, size: 22),
+            onSelected: (action) {
+              switch (action) {
+                case 'upload':
+                  if (!_isListening && !_isProcessing) _pickAndTranscribeAudio();
+                  break;
+                case 'translate':
+                  _showTargetLanguageDialog();
+                  break;
+                case 'purify':
+                  _purifyTextScript();
+                  break;
+                case 'continuous':
+                  setState(() => _isContinuousMode = !_isContinuousMode);
+                  _showSnackBar(
+                    _isContinuousMode
+                        ? 'Continuous dictation enabled'
+                        : 'Single sentence mode enabled',
+                  );
+                  break;
+                case 'clear':
+                  _clearContent();
+                  break;
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'upload',
+                child: Row(
+                  children: [
+                    Icon(Icons.upload_file_rounded, size: 18),
+                    SizedBox(width: 10),
+                    Text('Transcribe Audio File'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'translate',
+                child: Row(
+                  children: [
+                    const Icon(Icons.translate_rounded, size: 18),
+                    const SizedBox(width: 10),
+                    Text(
+                      _targetLanguage == 'same'
+                          ? 'Translate Output: Off'
+                          : 'Translate: ${_targetLangLabels[_targetLanguage]}',
                     ),
-            ),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'purify',
+                child: Row(
+                  children: [
+                    Icon(Icons.cleaning_services_rounded, size: 18),
+                    SizedBox(width: 10),
+                    Text('Purify Assamese (ৰ & ৱ)'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'continuous',
+                child: Row(
+                  children: [
+                    Icon(
+                      _isContinuousMode
+                          ? Icons.check_box_rounded
+                          : Icons.check_box_outline_blank_rounded,
+                      size: 18,
+                      color: const Color(0xFF10B981),
+                    ),
+                    const SizedBox(width: 10),
+                    const Text('Continuous Dictation'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'clear',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                    SizedBox(width: 10),
+                    Text('Clear All', style: TextStyle(color: Colors.redAccent)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: borderColor, height: 1),
+        ),
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppTheme.bentoPageGradient,
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Clean Segmented Tab Switcher: Editor vs AI Notes
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0).withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildTabButton(
+                        index: 0,
+                        icon: Icons.edit_note_rounded,
+                        label: 'Editor',
+                        active: _selectedTabIndex == 0,
+                        badge: wordCount > 0 ? '$wordCount w' : null,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: _buildTabButton(
+                        index: 1,
+                        icon: Icons.auto_awesome_rounded,
+                        label: 'AI Notes',
+                        active: _selectedTabIndex == 1,
+                        badge: _structuredMarkdown.isNotEmpty ? 'READY' : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
-            // Bottom Voice Dictation & Action Console
-            _buildBottomVoiceConsole(
-              isDark,
-              cardBg,
-              borderColor,
-              textPrimary,
-              textSecondary,
+              // Main Editor Body
+              Expanded(
+                child: _selectedTabIndex == 0
+                    ? _buildTranscriptEditor(
+                        false,
+                        Colors.white,
+                        borderColor,
+                        textPrimary,
+                        textSecondary,
+                      )
+                    : _buildStructuredNotesView(
+                        false,
+                        Colors.white,
+                        borderColor,
+                        textPrimary,
+                        textSecondary,
+                      ),
+              ),
+
+              // Bottom Voice Dictation & Action Console
+              _buildBottomVoiceConsole(
+                false,
+                Colors.white,
+                borderColor,
+                textPrimary,
+                textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showTargetLanguageDialog() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Translate Output To',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            ..._targetLangLabels.entries.map(
+              (e) => ListTile(
+                title: Text(e.value),
+                trailing: _targetLanguage == e.key
+                    ? const Icon(Icons.check_rounded, color: Color(0xFF10B981))
+                    : null,
+                onTap: () {
+                  setState(() => _targetLanguage = e.key);
+                  Navigator.pop(ctx);
+                },
+              ),
             ),
           ],
         ),
@@ -751,128 +1049,6 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
             ],
           ],
         ),
-      ),
-    );
-  }
-
-  // ─── CONFIG BAR ─────────────────────────────────────────────────────────
-  Widget _buildLanguageConfigBar(
-    bool isDark,
-    Color cardBg,
-    Color borderColor,
-    Color textPrimary,
-    Color textSecondary,
-  ) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor),
-      ),
-      child: Row(
-        children: [
-          // Spoken Language Selector
-          Expanded(
-            child: PopupMenuButton<String>(
-              tooltip: 'Spoken Language',
-              onSelected: (v) => setState(() => _spokenLanguage = v),
-              itemBuilder: (_) => _spokenLangLabels.entries
-                  .map((e) => PopupMenuItem(value: e.key, child: Text(e.value)))
-                  .toList(),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.mic_rounded,
-                    size: 14,
-                    color: Color(0xFF10B981),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      _spokenLangLabels[_spokenLanguage] ?? 'Assamese',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: textPrimary,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_drop_down_rounded,
-                    size: 18,
-                    color: textSecondary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          Container(
-            width: 1,
-            height: 20,
-            color: borderColor,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-          ),
-
-          // Target Language Selector
-          Expanded(
-            child: PopupMenuButton<String>(
-              tooltip: 'Translate To',
-              onSelected: (v) => setState(() => _targetLanguage = v),
-              itemBuilder: (_) => _targetLangLabels.entries
-                  .map((e) => PopupMenuItem(value: e.key, child: Text(e.value)))
-                  .toList(),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.translate_rounded,
-                    size: 14,
-                    color: Color(0xFF06B6D4),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      _targetLanguage == 'same'
-                          ? 'Keep Original'
-                          : _targetLangLabels[_targetLanguage]!,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: _targetLanguage != 'same'
-                            ? const Color(0xFF06B6D4)
-                            : textPrimary,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_drop_down_rounded,
-                    size: 18,
-                    color: textSecondary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // File Audio Upload Button
-          IconButton(
-            icon: Icon(
-              Icons.upload_file_rounded,
-              size: 19,
-              color: textSecondary,
-            ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            tooltip: 'Transcribe Audio File (mp3/m4a)',
-            onPressed: _isListening || _isProcessing
-                ? null
-                : _pickAndTranscribeAudio,
-          ),
-        ],
       ),
     );
   }
@@ -1007,21 +1183,49 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
           Expanded(
             child: SingleChildScrollView(
               controller: _scrollController,
-              child: TextField(
-                controller: _transcriptController,
-                maxLines: null,
-                style: TextStyle(fontSize: 15, height: 1.6, color: textPrimary),
-                decoration: InputDecoration(
-                  hintText:
-                      'Tap the microphone below and speak.\n\nYour words will automatically type here in real-time in authentic Assamese or your chosen language...',
-                  hintStyle: TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: textSecondary.withValues(alpha: 0.8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _transcriptController,
+                    maxLines: null,
+                    style: TextStyle(fontSize: 15, height: 1.6, color: textPrimary),
+                    decoration: InputDecoration(
+                      hintText: 'Tap the mic below and start speaking...',
+                      hintStyle: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: textSecondary.withValues(alpha: 0.75),
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                    ),
                   ),
-                  border: InputBorder.none,
-                  isDense: true,
-                ),
+                  if (_livePartialText.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: const Color(0xFF10B981).withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: Text(
+                        _livePartialText,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          height: 1.5,
+                          fontStyle: FontStyle.italic,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -1382,11 +1586,9 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
                     height: 48,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF1E293B)
-                          : const Color(0xFFF1F5F9),
+                      gradient: AppTheme.bentoLightSurface1,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: borderColor),
+                      border: Border.all(color: const Color(0xFFA7F3D0)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1400,7 +1602,7 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
                         else
                           const Icon(
                             Icons.description_rounded,
-                            color: Color(0xFF10B981),
+                            color: Color(0xFF059669),
                             size: 18,
                           ),
                         const SizedBox(width: 6),
@@ -1418,49 +1620,6 @@ class _VoiceNotesGeneratorScreenState extends State<VoiceNotesGeneratorScreen>
                       ],
                     ),
                   ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 6),
-
-          // Continuous Dictation Toggle Indicator
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              InkWell(
-                onTap: () {
-                  setState(() => _isContinuousMode = !_isContinuousMode);
-                  _showSnackBar(
-                    _isContinuousMode
-                        ? 'Continuous mode enabled: Mic keeps listening after sentence.'
-                        : 'Single sentence mode enabled.',
-                  );
-                },
-                child: Row(
-                  children: [
-                    Icon(
-                      _isContinuousMode
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      size: 13,
-                      color: _isContinuousMode
-                          ? const Color(0xFF10B981)
-                          : textSecondary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Continuous Dictation Mode',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: _isContinuousMode
-                            ? const Color(0xFF10B981)
-                            : textSecondary,
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ],

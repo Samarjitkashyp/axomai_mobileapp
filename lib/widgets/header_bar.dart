@@ -96,23 +96,9 @@ class HeaderBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
 
-              // Right: Theme Toggle & Control Panel (Tools removed as requested)
+              // Right: Control Panel
               Row(
                 children: [
-                  // Theme Toggle Icon Button
-                  IconButton(
-                    icon: Icon(
-                      isDarkMode ? Icons.wb_sunny_outlined : Icons.nightlight_round,
-                      color: isDarkMode ? AppTheme.accentAmber : const Color(0xFF6366F1),
-                      size: 20,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                    onPressed: onToggleTheme,
-                    tooltip: isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme',
-                  ),
-                  const SizedBox(width: 4),
-
                   // Control Panel / Sliders Button
                   IconButton(
                     icon: Icon(Icons.tune_rounded,
